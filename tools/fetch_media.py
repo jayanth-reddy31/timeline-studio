@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 """Pull portfolio media referenced in the Jayanth S Notion page and emit scripts/data.js.
 
-Usage: python3 tools/fetch_media.py   (run from the website root)
+Usage: python tools/fetch_media.py   (run from the website root)
 """
 
 import html
+import io
 import json
 import re
-import subprocess
 import sys
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from PIL import Image, ImageChops
 
 ROOT = Path(__file__).resolve().parent.parent
 NOTION_HOST = "https://catnip-lobe-1e8.notion.site"
@@ -37,8 +38,7 @@ POSTERS = {
     "sunday-offer": ("Sunday Sale", "Treevenii · Weekend offer"),
 }
 
-
-# Curated display titles; keyed by tweet id or reel shortcode.
+# Curated display titles; keyed by tweet id or Instagram shortcode.
 TITLES = {
     "2097001967734366288": "Airbnb for AI Energy",
     "2028870988386214191": "The Standard for EV Charging",
@@ -50,7 +50,11 @@ TITLES = {
     "2047337199171973293": "Chargers That Ghost You",
     "2044436235918479717": "Frontier Hackathon Lock-in",
     "2041387996784783537": "Charge Charge Charge",
+    "2118339728810672491": "Abundant Energy, Scarce Compute",
     "2090514450139009270": "Rise With It. Just Float.",
+    "2125297299329036746": "On-Chain Payment History",
+    "2112385955277812189": "Credit Runs on New Rules",
+    "2097330887130235234": "Credit Reputation on Solana",
     "DXohvUUxB9z": "Discover the New Ways",
     "DXWoYpXCg2B": "The Struggle Is Real",
     "DXPECPLk7lR": "Founder Rapid Fire",
@@ -82,22 +86,33 @@ TITLES = {
     "DSsWHyugbjo": "A Christmas Surprise",
     "DY-A-1kqRPy": "Xbox's Right Moves",
     "DYKFnTvR_9J": "NVIDIA GFN Launch Night",
+    "DhXZ99jwcy0": "Christmas Gujraj Feast",
+    "DhGNm0wBJF1": "Dal Baati Churma",
+    "DhAxJINhqjI": "Homestyle Weekend Thali",
+    "DfQKmG2tXVt": "Fresh Pre-Order Boxes",
+    "DeZm5oRtyUc": "Fresh Vegetarian Kitchen",
 }
 
-# Animated / motion-graphics pieces; also listed under "Video Editing".
 MOTION = {
     "2097001967734366288", "2028870988386214191", "2048665954318536792",
     "2039737847545209042", "2040473345574256774", "2090514450139009270",
-    "DXohvUUxB9z", "DWk8z4FCp3x", "DUFPYXAkt81", "DZPqCv0qTkA",
+    "2118339728810672491", "2125297299329036746", "2112385955277812189",
+    "2097330887130235234", "DXohvUUxB9z", "DWk8z4FCp3x", "DUFPYXAkt81",
+    "DZPqCv0qTkA",
 }
 
-# Posted by partner accounts, but the work was done for these clients.
 CLIENTS = {
     "Priya": "Priya \u00b7 Creator",
     "Cara": "Priya \u00b7 Creator",
     "R3spawn Here": "R3spawn \u00b7 Gaming",
+    "Gaurav": "R3spawn \u00b7 Gaming",
     "Evora": "EVORA",
+    "EVORA": "EVORA",
     "Superteam Malaysia": "EVORA",
+    "Float Finance": "Float Finance",
+    "Float": "Float Finance",
+    "GujRaj": "Gujraj \u00b7 Indian Cuisine",
+    "Gujraj": "Gujraj \u00b7 Indian Cuisine",
 }
 
 
@@ -118,22 +133,29 @@ def download(url, dest):
     try:
         dest.write_bytes(get(url))
         return True
-    except Exception as exc:  # noqa: BLE001 - best effort per asset
+    except Exception as exc:  # noqa: BLE001
         print(f"  ! {dest.name}: {exc}", file=sys.stderr)
         return False
 
 
 def aspect(path):
-    out = subprocess.run(["identify", "-format", "%w %h", f"{path}[0]"], capture_output=True, text=True, check=False)
-    w, h = out.stdout.split()
+    with Image.open(path) as im:
+        w, h = im.size
     return f"{w} / {h}"
 
 
-def optimise(path, size):
-    subprocess.run(
-        ["convert", str(path), "-strip", "-resize", f"{size}x{size}>", "-quality", "80", str(path)],
-        check=False,
-    )
+def save_resized_jpg(raw_bytes, dest, size, quality=80, trim=False):
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    im = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
+    if trim:
+        bg = Image.new("RGB", im.size, (0, 0, 0))
+        diff = ImageChops.difference(im, bg)
+        diff = ImageChops.add(diff, diff, 2.0, -16)
+        bbox = diff.getbbox()
+        if bbox:
+            im = im.crop(bbox)
+    im.thumbnail((size, size), Image.Resampling.LANCZOS)
+    im.save(dest, "JPEG", quality=quality, optimize=True)
 
 
 def load_notion_blocks():
@@ -145,10 +167,7 @@ def load_notion_blocks():
     blocks = json.loads(raw)["recordMap"]["block"]
     page = blocks[PAGE_ID]["value"]
     page = page.get("value", page)
-    ordered = []
-    for bid in page.get("content", []):
-        ordered.append(bid)
-    # Notion returns nested blocks too; keep page order for top-level, append the rest.
+    ordered = list(page.get("content", []))
     ordered += [k for k in blocks if k not in ordered]
     for bid in ordered:
         v = blocks.get(bid, {}).get("value", {})
@@ -160,7 +179,6 @@ def slug(name):
 
 
 def fetch_notion_images():
-    """Logos -> images/brand, references -> images/references, everything else -> posters (+ thumbs)."""
     for b in load_notion_blocks():
         if b.get("type") != "image":
             continue
@@ -177,66 +195,72 @@ def fetch_notion_images():
         full = ROOT / "assets/images" / folder / f"{name}.jpg"
         if full.exists():
             continue
-        raw = full.with_suffix(".src")
-        if not download(url, raw):
+        try:
+            raw = get(url)
+        except Exception as exc:  # noqa: BLE001
+            print(f"  ! {name}: {exc}", file=sys.stderr)
             continue
-        flatten = ["-background", "#000", "-flatten"]
-        subprocess.run(["convert", str(raw), "-strip", "-resize", "1800x1800>", "-quality", "84", *flatten, str(full)], check=False)
+        save_resized_jpg(raw, full, 1800, quality=84)
         if folder == "posters":
             thumb = ROOT / "assets/images/posters/thumbs" / f"{name}.jpg"
-            thumb.parent.mkdir(parents=True, exist_ok=True)
-            subprocess.run(["convert", str(raw), "-strip", "-resize", "700x700>", "-quality", "78", *flatten, str(thumb)], check=False)
-        raw.unlink()
+            save_resized_jpg(raw, thumb, 700, quality=78)
 
 
 def collect_links():
     x_links, ig_links, owner = [], [], None
+    seen_ig = set()
     for b in load_notion_blocks():
         props = b.get("properties", {})
         title = props.get("title")
         if b.get("type") == "text" and title:
             text = "".join(seg[0] for seg in title).strip().rstrip(":")
-            if text and len(text) < 20:
-                owner = text
+            if text and len(text) < 35 and "http" not in text:
+                owner = text.split()[0].rstrip(":")
         blob = json.dumps(props)
         for m in re.finditer(r"https://x\.com/(\w+)/status/(\d+)", blob):
             if m.group(2) not in [x["id"] for x in x_links]:
                 x_links.append({"user": m.group(1), "id": m.group(2)})
-        for seg in title or []:
-            for fmt in seg[1] if len(seg) > 1 else []:
-                if fmt[0] == "lm" and "instagram.com/reel/" in fmt[1].get("href", ""):
-                    code = re.search(r"/reel/([\w-]+)", fmt[1]["href"]).group(1)
-                    ig_links.append({"code": code, "title": fmt[1].get("title", ""), "owner": owner})
+        for m in re.finditer(r"https://www\.instagram\.com/(reel|p)/([\w-]+)", blob):
+            kind, code = m.group(1), m.group(2)
+            if code not in seen_ig:
+                seen_ig.add(code)
+                ig_links.append({"kind": kind, "code": code, "title": "", "owner": owner})
     return x_links, ig_links
 
 
 def fetch_x(item):
-    url = f"https://cdn.syndication.twimg.com/tweet-result?id={item['id']}&token=4c2mmul6mnh&lang=en"
+    url = f"https://api.fxtwitter.com/{item['user']}/status/{item['id']}"
     try:
         d = json.loads(get(url))
     except Exception as exc:  # noqa: BLE001
         print(f"  ! tweet {item['id']}: {exc}", file=sys.stderr)
         return None
-    media = (d.get("mediaDetails") or d.get("quoted_tweet", {}).get("mediaDetails") or [{}])[0]
-    variants = [v for v in media.get("video_info", {}).get("variants", []) if v.get("content_type") == "video/mp4"]
+    tweet = d.get("tweet", {})
+    vids = tweet.get("media", {}).get("videos", [])
+    if not vids:
+        return None
+    v = vids[0]
+    variants = [f for f in v.get("variants", []) if f.get("content_type") == "video/mp4"]
     if not variants:
         return None
-    best = max((v for v in variants if v.get("bitrate", 0) <= MAX_BITRATE), key=lambda v: v["bitrate"], default=variants[0])
-    w, h = map(int, re.search(r"/(\d+)x(\d+)/", best["url"]).groups())
+    best = max((f for f in variants if f.get("bitrate", 0) <= MAX_BITRATE), key=lambda f: f.get("bitrate", 0), default=variants[0])
+    m = re.search(r"/(\d+)x(\d+)/", best["url"])
+    w, h = (int(m.group(1)), int(m.group(2))) if m else (v.get("width", 1280), v.get("height", 720))
     stem = f"x-{item['id']}"
     video = ROOT / "assets/videos" / f"{stem}.mp4"
     thumb = ROOT / "assets/images/thumbs" / f"{stem}.jpg"
-    if not (download(best["url"], video) and download(media["media_url_https"] + "?name=medium", thumb)):
+    if not download(best["url"], video):
         return None
-    optimise(thumb, 900)
-    text = re.sub(r"https://t\.co/\S+", "", html.unescape(d.get("text", ""))).strip()
-    user = d.get("user", {})
+    if not thumb.exists():
+        save_resized_jpg(get(v["thumbnail_url"]), thumb, 900, quality=82)
+    text = re.sub(r"https://t\.co/\S+", "", html.unescape(tweet.get("text", ""))).strip()
+    author = tweet.get("author", {}).get("name", item["user"])
     return {
         "id": stem,
         "kind": "video",
         "tags": tags(item["id"], "editing"),
         "title": TITLES.get(item["id"]) or text.split("\n")[0][:60] or "Untitled cut",
-        "client": CLIENTS.get(user.get("name"), user.get("name", item["user"])),
+        "client": CLIENTS.get(author, author),
         "orientation": "portrait" if h > w else "landscape",
         "ar": f"{w} / {h}",
         "thumb": f"assets/images/thumbs/{stem}.jpg",
@@ -246,40 +270,57 @@ def fetch_x(item):
 
 
 def fetch_ig(item):
-    stem = f"ig-{item['code']}"
+    code = item["code"]
+    ig_kind = item["kind"]
+    page = get(f"https://www.instagram.com/{ig_kind}/{code}/", headers={"user-agent": "facebookexternalhit/1.1"}).decode("utf-8", "ignore")
+    cover = re.search(r'<meta property="og:image" content="([^"]+)"', page)
+    og_title = re.search(r'<meta property="og:title" content="([^"]+)"', page)
+    title_str = html.unescape(og_title.group(1)) if og_title else item["title"]
+    raw = re.sub(r"^.*? on Instagram:\s*", "", title_str).strip(' "“”')
+    short_title = re.split(r"[.!?\n#@{]|\s{2,}", raw)[0].strip() or "Reel"
+    client_m = re.match(r"^(.*?) on Instagram", title_str)
+    client_raw = client_m.group(1).split("|")[0].strip() if client_m else (item["owner"] or "Instagram")
+    client = CLIENTS.get(client_raw, client_raw)
+
+    if ig_kind == "p":
+        stem = f"gujraj-{code}" if "gujraj" in client.lower() else f"igpost-{code}"
+        full = ROOT / "assets/images/posters" / f"{stem}.jpg"
+        thumb = ROOT / "assets/images/posters/thumbs" / f"{stem}.jpg"
+        if not thumb.exists() and cover:
+            raw_bytes = get(html.unescape(cover.group(1)))
+            save_resized_jpg(raw_bytes, full, 1400, quality=85)
+            save_resized_jpg(raw_bytes, thumb, 700, quality=80)
+        if not thumb.exists():
+            return None
+        return {
+            "id": f"poster-{stem}",
+            "kind": "poster",
+            "tags": ["posters"],
+            "title": TITLES.get(code) or short_title[:60],
+            "client": client,
+            "ar": aspect(thumb),
+            "thumb": f"assets/images/posters/thumbs/{stem}.jpg",
+            "src": f"assets/images/posters/{stem}.jpg",
+            "link": f"https://www.instagram.com/p/{code}/",
+        }
+
+    stem = f"ig-{code}"
     thumb = ROOT / "assets/images/thumbs" / f"{stem}.jpg"
     if not thumb.exists():
-        # Instagram only serves Open Graph tags to link-preview crawlers.
-        req = urllib.request.Request(
-            f"https://www.instagram.com/reel/{item['code']}/",
-            headers={"user-agent": "facebookexternalhit/1.1"},
-        )
-        with urllib.request.urlopen(req, timeout=60) as r:
-            page = r.read().decode("utf-8", "ignore")
-        cover = re.search(r'<meta property="og:image" content="([^"]+)"', page)
         if not cover:
-            print(f"  ! reel {item['code']}: no cover", file=sys.stderr)
             return None
-        if not download(html.unescape(cover.group(1)), thumb):
-            return None
-        # Instagram covers are letterboxed; trim the black bars.
-        subprocess.run(["convert", str(thumb), "-fuzz", "6%", "-trim", "+repage", str(thumb)], check=False)
-        optimise(thumb, 720)
-    raw = re.sub(r"^.*? on Instagram:\s*", "", item["title"]).strip(' "“”')
-    title = re.split(r"[.!?\n#@{]|\s{2,}", raw)[0].strip() or "Reel"
-    client = re.match(r"^(.*?) on Instagram", item["title"])
-    client = client.group(1).split("|")[0].strip() if client else (item["owner"] or "Instagram")
+        save_resized_jpg(get(html.unescape(cover.group(1))), thumb, 720, quality=80, trim=True)
     return {
         "id": stem,
         "kind": "reel",
-        "tags": tags(item["code"], "shorts"),
-        "title": TITLES.get(item["code"]) or title[:60],
-        "client": CLIENTS.get(client, client),
+        "tags": tags(code, "shorts"),
+        "title": TITLES.get(code) or short_title[:60],
+        "client": client,
         "orientation": "portrait",
         "ar": aspect(thumb),
         "thumb": f"assets/images/thumbs/{stem}.jpg",
-        "embed": f"https://www.instagram.com/reel/{item['code']}/embed/",
-        "link": f"https://www.instagram.com/reel/{item['code']}/",
+        "embed": f"https://www.instagram.com/reel/{code}/embed/",
+        "link": f"https://www.instagram.com/reel/{code}/",
     }
 
 
@@ -303,22 +344,20 @@ def posters():
 def main():
     fetch_notion_images()
     x_links, ig_links = collect_links()
-    print(f"Found {len(x_links)} X posts and {len(ig_links)} Instagram reels")
-    works = []
+    print(f"Found {len(x_links)} X posts and {len(ig_links)} Instagram items")
+    vids, reels, ig_posters = [], [], []
     for item in x_links:
-        print("x", item["id"])
         if (w := fetch_x(item)):
-            works.append(w)
+            vids.append(w)
     for item in ig_links:
-        print("ig", item["code"])
         try:
             if (w := fetch_ig(item)):
-                works.append(w)
+                (reels if w["kind"] == "reel" else ig_posters).append(w)
         except Exception as exc:  # noqa: BLE001
-            print(f"  ! reel {item['code']}: {exc}", file=sys.stderr)
-    works += posters()
+            print(f"  ! ig {item['code']}: {exc}", file=sys.stderr)
+    works = vids + reels + posters() + ig_posters
     out = ROOT / "scripts/data.js"
-    out.write_text("/* Generated by tools/fetch_media.py */\nwindow.TL_WORKS = " + json.dumps(works, indent=2, ensure_ascii=False) + ";\n")
+    out.write_text("/* Generated by tools/fetch_media.py */\nwindow.TL_WORKS = " + json.dumps(works, indent=2, ensure_ascii=False) + ";\n", encoding="utf-8")
     print(f"Wrote {len(works)} works to {out.relative_to(ROOT)}")
 
 

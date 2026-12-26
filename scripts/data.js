@@ -155,6 +155,62 @@ window.TL_WORKS = [
     "link": "https://x.com/Float_fi/status/2090514450139009270"
   },
   {
+    "id": "x-2118339728810672491",
+    "kind": "video",
+    "tags": [
+      "editing"
+    ],
+    "title": "Abundant Energy, Scarce Compute",
+    "client": "EVORA",
+    "orientation": "landscape",
+    "ar": "1280 / 720",
+    "thumb": "assets/images/thumbs/x-2118339728810672491.jpg",
+    "src": "assets/videos/x-2118339728810672491.mp4",
+    "link": "https://x.com/Evoracharge/status/2118339728810672491"
+  },
+  {
+    "id": "x-2125297299329036746",
+    "kind": "video",
+    "tags": [
+      "editing"
+    ],
+    "title": "On-Chain Payment History",
+    "client": "Float Finance",
+    "orientation": "landscape",
+    "ar": "1280 / 720",
+    "thumb": "assets/images/thumbs/x-2125297299329036746.jpg",
+    "src": "assets/videos/x-2125297299329036746.mp4",
+    "link": "https://x.com/Float_fi/status/2125297299329036746"
+  },
+  {
+    "id": "x-2112385955277812189",
+    "kind": "video",
+    "tags": [
+      "editing"
+    ],
+    "title": "Credit Runs on New Rules",
+    "client": "Float Finance",
+    "orientation": "landscape",
+    "ar": "1280 / 720",
+    "thumb": "assets/images/thumbs/x-2112385955277812189.jpg",
+    "src": "assets/videos/x-2112385955277812189.mp4",
+    "link": "https://x.com/Float_fi/status/2112385955277812189"
+  },
+  {
+    "id": "x-2097330887130235234",
+    "kind": "video",
+    "tags": [
+      "editing"
+    ],
+    "title": "Credit Reputation on Solana",
+    "client": "Float Finance",
+    "orientation": "landscape",
+    "ar": "1280 / 720",
+    "thumb": "assets/images/thumbs/x-2097330887130235234.jpg",
+    "src": "assets/videos/x-2097330887130235234.mp4",
+    "link": "https://x.com/Float_fi/status/2097330887130235234"
+  },
+  {
     "id": "ig-DXohvUUxB9z",
     "kind": "reel",
     "tags": [
@@ -593,6 +649,34 @@ window.TL_WORKS = [
     "link": "https://www.instagram.com/reel/DYKFnTvR_9J/"
   },
   {
+    "id": "ig-DfQKmG2tXVt",
+    "kind": "reel",
+    "tags": [
+      "shorts"
+    ],
+    "title": "Fresh Pre-Order Boxes",
+    "client": "Gujraj · Indian Cuisine",
+    "orientation": "portrait",
+    "ar": "360 / 640",
+    "thumb": "assets/images/thumbs/ig-DfQKmG2tXVt.jpg",
+    "embed": "https://www.instagram.com/reel/DfQKmG2tXVt/embed/",
+    "link": "https://www.instagram.com/reel/DfQKmG2tXVt/"
+  },
+  {
+    "id": "ig-DeZm5oRtyUc",
+    "kind": "reel",
+    "tags": [
+      "shorts"
+    ],
+    "title": "Fresh Vegetarian Kitchen",
+    "client": "Gujraj · Indian Cuisine",
+    "orientation": "portrait",
+    "ar": "361 / 640",
+    "thumb": "assets/images/thumbs/ig-DeZm5oRtyUc.jpg",
+    "embed": "https://www.instagram.com/reel/DeZm5oRtyUc/embed/",
+    "link": "https://www.instagram.com/reel/DeZm5oRtyUc/"
+  },
+  {
     "id": "poster-winter-sale",
     "kind": "poster",
     "tags": [
@@ -771,5 +855,44 @@ window.TL_WORKS = [
     "ar": "495 / 700",
     "thumb": "assets/images/posters/thumbs/sunday-offer.jpg",
     "src": "assets/images/posters/sunday-offer.jpg"
+  },
+  {
+    "id": "poster-gujraj-DhXZ99jwcy0",
+    "kind": "poster",
+    "tags": [
+      "posters"
+    ],
+    "title": "Christmas Gujraj Feast",
+    "client": "Gujraj · Indian Cuisine",
+    "ar": "640 / 640",
+    "thumb": "assets/images/posters/thumbs/gujraj-DhXZ99jwcy0.jpg",
+    "src": "assets/images/posters/gujraj-DhXZ99jwcy0.jpg",
+    "link": "https://www.instagram.com/p/DhXZ99jwcy0/"
+  },
+  {
+    "id": "poster-gujraj-DhGNm0wBJF1",
+    "kind": "poster",
+    "tags": [
+      "posters"
+    ],
+    "title": "Dal Baati Churma",
+    "client": "Gujraj · Indian Cuisine",
+    "ar": "640 / 640",
+    "thumb": "assets/images/posters/thumbs/gujraj-DhGNm0wBJF1.jpg",
+    "src": "assets/images/posters/gujraj-DhGNm0wBJF1.jpg",
+    "link": "https://www.instagram.com/p/DhGNm0wBJF1/"
+  },
+  {
+    "id": "poster-gujraj-DhAxJINhqjI",
+    "kind": "poster",
+    "tags": [
+      "posters"
+    ],
+    "title": "Homestyle Weekend Thali",
+    "client": "Gujraj · Indian Cuisine",
+    "ar": "640 / 640",
+    "thumb": "assets/images/posters/thumbs/gujraj-DhAxJINhqjI.jpg",
+    "src": "assets/images/posters/gujraj-DhAxJINhqjI.jpg",
+    "link": "https://www.instagram.com/p/DhAxJINhqjI/"
   }
 ];

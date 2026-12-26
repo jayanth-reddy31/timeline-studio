@@ -11,13 +11,13 @@
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
   const hasGsap = typeof window.gsap !== "undefined";
-  if (hasGsap) {
-    document.documentElement.classList.add("has-gsap");
-    gsap.registerPlugin(...[window.ScrollTrigger, window.SplitText].filter(Boolean));
-  }
 
-  const KIND_LABEL = { video: "Video", reel: "Reel", poster: "Poster" };
-  const FILTER_LABEL = { editing: "Video Editing", shorts: "Shorts / Reels", posters: "Posters & Graphics" };
+  const KIND_LABEL = { video: "Edit", reel: "Reel", poster: "Poster" };
+  const FILTER_LABEL = {
+    editing: "Video Editing",
+    shorts: "Shorts / Reels",
+    posters: "Posters & Graphics",
+  };
   const FPS = 25;
 
   const timecode = (seconds) => {
@@ -26,8 +26,52 @@
     return `${pad(s / 3600)}:${pad((s / 60) % 60)}:${pad(s % 60)}:${pad((s % 1) * FPS)}`;
   };
 
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  }
+
   /* ---------------------------------------------------------------------
-     Config bindings (email, socials, booking)
+     Saved Shortlist State (Contra-style stacked heart shortlist)
+     --------------------------------------------------------------------- */
+  const savedIds = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem("tl-saved") || "[]");
+    if (Array.isArray(raw)) raw.forEach((id) => byId.has(id) && savedIds.add(id));
+  } catch { /* ignore */ }
+
+  function persistSaved() {
+    try { localStorage.setItem("tl-saved", JSON.stringify([...savedIds])); } catch { /* ignore */ }
+    $$("[data-saved-count]").forEach((el) => (el.textContent = String(savedIds.size)));
+  }
+
+  function toggleSaved(id) {
+    if (savedIds.has(id)) savedIds.delete(id);
+    else savedIds.add(id);
+    persistSaved();
+    $$(`.tile[data-work-id="${CSS.escape(id)}"]`).forEach((el) => {
+      el.classList.toggle("is-saved", savedIds.has(id));
+    });
+    if (filterMode === "saved") applyFilters();
+  }
+
+  /* ---------------------------------------------------------------------
+     Client Roster (including Gujraj, without 'NEW' badge)
+     --------------------------------------------------------------------- */
+  const CLIENTS = [
+    { key: "EVORA", name: "EVORA", sector: "EV Charging · DePIN", match: /evora|raj pratap/i },
+    { key: "Float", name: "Float Finance", sector: "Solana · DeFi Credit", match: /float/i },
+    { key: "Gujraj", name: "Gujraj", sector: "Indian Cuisine · UK", match: /gujraj/i },
+    { key: "Priya", name: "Priya", sector: "Creator · Lifestyle", match: /^priya/i },
+    { key: "R3spawn", name: "R3spawn", sector: "Creator · Gaming", match: /r3spawn/i },
+    { key: "Stylfort", name: "Stylfort", sector: "Apparel · Editorial", match: /stylfort/i },
+    { key: "Treevenii", name: "Treevenii", sector: "Indian Fashion", match: /treevenii/i },
+  ];
+  CLIENTS.forEach((c) => {
+    c.works = WORKS.filter((w) => c.match.test(w.client));
+  });
+
+  /* ---------------------------------------------------------------------
+     Config, Theme, Clock & Dynamic Stats
      --------------------------------------------------------------------- */
   function bindConfig() {
     $$("[data-config-text='email']").forEach((el) => (el.textContent = CONFIG.email || ""));
@@ -40,26 +84,16 @@
       if (url) a.href = url;
       else a.parentElement.hidden = true;
     });
-    const book = $("[data-calendly]");
-    if (book) {
-      const calendlyUrl = CONFIG.calendlyUrl || "https://calendly.com/studiotimelinee";
-      book.href = calendlyUrl;
-      book.addEventListener("click", (e) => {
-        e.preventDefault();
-        window.open(calendlyUrl, "_blank", "noopener,noreferrer");
-      });
-    }
-    $$("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));
+
+    const viewsText = `${CONFIG.stats?.views?.value || 10}${CONFIG.stats?.views?.suffix || "M+"}`;
+    $$("[data-stat-views], [data-modal-stat-views]").forEach((el) => (el.textContent = viewsText));
+    $$("[data-stat-projects]").forEach((el) => (el.textContent = String(WORKS.length)));
+    $$("[data-modal-stat-projects]").forEach((el) => (el.textContent = `${WORKS.length}+`));
+    $$("[data-stat-brands]").forEach((el) => (el.textContent = String(CLIENTS.length)));
+    $$("[data-modal-stat-clients]").forEach((el) => (el.textContent = `${CLIENTS.length}+`));
+    persistSaved();
   }
 
-  function openCalendly() {
-    const url = CONFIG.calendlyUrl || "https://calendly.com/studiotimelinee";
-    window.open(url, "_blank", "noopener,noreferrer");
-  }
-
-  /* ---------------------------------------------------------------------
-     Light / dark theme
-     --------------------------------------------------------------------- */
   function initTheme() {
     const root = document.documentElement;
     const btn = $("[data-theme-toggle]");
@@ -69,23 +103,26 @@
       const light = theme === "light";
       btn.setAttribute("aria-pressed", String(light));
       btn.setAttribute("aria-label", light ? "Switch to dark mode" : "Switch to light mode");
-      meta.content = light ? "#f4f4f1" : "#000000";
+      meta.content = light ? "#ffffff" : "#050506";
     };
     apply(root.dataset.theme === "light" ? "light" : "dark");
     btn.addEventListener("click", () => {
       const next = root.dataset.theme === "light" ? "dark" : "light";
       root.classList.add("theme-anim");
       apply(next);
-      try { localStorage.setItem("tl-theme", next); } catch { /* storage disabled: theme lasts for this visit */ }
-      setTimeout(() => root.classList.remove("theme-anim"), 600);
+      try { localStorage.setItem("tl-theme", next); } catch { /* ignore */ }
+      setTimeout(() => root.classList.remove("theme-anim"), 500);
     });
   }
 
-  /* ---------------------------------------------------------------------
-     Live studio clock (Bengaluru)
-     --------------------------------------------------------------------- */
   function startClock() {
-    const fmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+    const fmt = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    });
     const els = $$("[data-clock]");
     const tick = () => els.forEach((el) => (el.textContent = `BLR ${fmt.format(new Date())} IST`));
     tick();
@@ -93,582 +130,899 @@
   }
 
   /* ---------------------------------------------------------------------
-     Smooth scroll
+     Curated Interleaved Portfolio Order
      --------------------------------------------------------------------- */
-  let lenis = null;
-  function initScroll() {
-    if (!reduceMotion && window.Lenis) {
-      lenis = new Lenis({ lerp: 0.1, smoothWheel: true });
-      if (hasGsap && window.ScrollTrigger) {
-        lenis.on("scroll", ScrollTrigger.update);
-        gsap.ticker.add((t) => lenis.raf(t * 1000));
-        gsap.ticker.lagSmoothing(0);
-      } else {
-        const raf = (t) => { lenis.raf(t); requestAnimationFrame(raf); };
-        requestAnimationFrame(raf);
-      }
-    }
-    document.addEventListener("click", (e) => {
-      const a = e.target.closest("a[href^='#']");
-      if (!a) return;
-      const target = a.getAttribute("href") === "#top" ? 0 : $(a.getAttribute("href"));
-      if (target === null) return;
-      e.preventDefault();
-      closeMenu();
-      scrollTo(target);
-    });
-    $("[data-to-top]").addEventListener("click", () => scrollTo(0));
-  }
-  const scrollTo = (target) => {
-    if (lenis) return lenis.scrollTo(target, { duration: 1.4 });
-    const behavior = reduceMotion ? "auto" : "smooth";
-    if (target === 0) window.scrollTo({ top: 0, behavior });
-    else target.scrollIntoView({ behavior });
-  };
-  const lockScroll = (on) => {
-    document.body.classList.toggle("is-locked", on);
-    if (lenis) on ? lenis.stop() : lenis.start();
-  };
-
-  /* ---------------------------------------------------------------------
-     Cursor
-     --------------------------------------------------------------------- */
-  function initCursor() {
-    if (!canHover) return;
-    const cursor = $(".cursor");
-    const label = $(".cursor__label", cursor);
-    let x = innerWidth / 2, y = innerHeight / 2, cx = x, cy = y;
-    addEventListener("pointermove", (e) => { x = e.clientX; y = e.clientY; cursor.classList.add("is-visible"); }, { passive: true });
-    document.addEventListener("pointerleave", () => cursor.classList.remove("is-visible"));
-    const loop = () => {
-      cx += (x - cx) * 0.22;
-      cy += (y - cy) * 0.22;
-      cursor.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
-      requestAnimationFrame(loop);
-    };
-    loop();
-
-    const LABELS = { play: "Play", view: "View", drag: "Drag" };
-    document.addEventListener("pointerover", (e) => {
-      const el = e.target.closest("[data-cursor]");
-      cursor.classList.remove("is-hover", "is-label");
-      if (!el) return;
-      const mode = el.dataset.cursor;
-      if (LABELS[mode]) {
-        label.textContent = LABELS[mode];
-        cursor.classList.add("is-label");
-      } else cursor.classList.add("is-hover");
-    });
-  }
-
-  /* ---------------------------------------------------------------------
-     Navigation
-     --------------------------------------------------------------------- */
-  const menu = $("[data-menu]");
-  const toggle = $("[data-menu-toggle]");
-  function closeMenu() {
-    if (menu.hidden) return;
-    menu.hidden = true;
-    toggle.setAttribute("aria-expanded", "false");
-    toggle.setAttribute("aria-label", "Open menu");
-    lockScroll(false);
-  }
-  function initNav() {
-    const nav = $("[data-nav]");
-    let last = 0;
-    const onScroll = () => {
-      const y = window.scrollY;
-      nav.classList.toggle("is-scrolled", y > 40);
-      nav.classList.toggle("is-hidden", y > last && y > innerHeight * 0.6 && menu.hidden);
-      last = y;
-    };
-    addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-
-    toggle.addEventListener("click", () => {
-      if (!menu.hidden) return closeMenu();
-      menu.hidden = false;
-      toggle.setAttribute("aria-expanded", "true");
-      toggle.setAttribute("aria-label", "Close menu");
-      lockScroll(true);
-      if (hasGsap && !reduceMotion) gsap.from($$("nav a", menu), { yPercent: 60, opacity: 0, stagger: 0.06, duration: 0.7, ease: "power3.out" });
-    });
-
-    const links = $$(".nav__links a");
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((en) => {
-        if (!en.isIntersecting) return;
-        links.forEach((a) => a.classList.toggle("is-active", a.getAttribute("href") === `#${en.target.id}`));
-      });
-    }, { rootMargin: "-45% 0px -50% 0px" });
-    ["work", "about", "services", "contact"].forEach((id) => io.observe(document.getElementById(id)));
-  }
-
-  /* ---------------------------------------------------------------------
-     Hero: looping showreel + faux NLE timeline
-     --------------------------------------------------------------------- */
-  const reel = (CONFIG.showreel || []).map((id) => byId.get(id)).filter((w) => w && w.src);
-
-  function initHero() {
-    const videos = $$(".hero__video");
-    const clipsEl = $("[data-hero-clips]");
-    const playhead = $("[data-hero-playhead]");
-    const tcEl = $("[data-hero-tc]");
-    const titleEl = $("[data-hero-title]");
-    if (!reel.length) return;
-
-    clipsEl.innerHTML = reel.map((w) => `<span data-name="${escapeHtml(w.title)}" style="flex:1"></span>`).join("");
-    const clipEls = [...clipsEl.children];
-    let index = 0;
-    let active = 0;
-
-    const load = (video, clip) => {
-      video.poster = clip.thumb;
-      video.src = clip.src;
-      video.load();
-    };
-
-    const setClip = (i) => {
-      index = i;
-      clipEls.forEach((el, n) => el.classList.toggle("is-active", n === i));
-      titleEl.textContent = `SEQ ${String(i + 1).padStart(2, "0")} — ${reel[i].client} / ${reel[i].title}`.toUpperCase();
-    };
-
-    load(videos[0], reel[0]);
-    setClip(0);
-    if (reduceMotion) return;
-
-    const advance = () => {
-      const next = (index + 1) % reel.length;
-      const cur = videos[active];
-      const nxt = videos[1 - active];
-      if (nxt.dataset.clip !== String(next)) load(nxt, reel[next]);
-      nxt.currentTime = 0;
-      nxt.play().catch(() => {});
-      nxt.classList.add("is-active");
-      cur.classList.remove("is-active");
-      active = 1 - active;
-      setClip(next);
-      setTimeout(() => cur.pause(), 1200);
-    };
-
-    videos.forEach((v) => {
-      v.dataset.clip = "";
-      v.addEventListener("timeupdate", () => {
-        if (v !== videos[active] || !v.duration) return;
-        const t = v.currentTime;
-        playhead.style.left = `${((index + t / v.duration) / reel.length) * 100}%`;
-        tcEl.textContent = timecode(t);
-        // Clips cut at ~8s so the hero feels like a showreel, not a single video.
-        const out = Math.min(v.duration - 0.3, 8);
-        if (t >= out && !v.dataset.cut) {
-          v.dataset.cut = "1";
-          const nextIdx = (index + 1) % reel.length;
-          const nxt = videos[1 - active];
-          load(nxt, reel[nextIdx]);
-          nxt.dataset.clip = String(nextIdx);
-          nxt.addEventListener("canplay", function go() {
-            nxt.removeEventListener("canplay", go);
-            delete v.dataset.cut;
-            advance();
-          });
-        }
-      });
-    });
-
-    const hero = $(".hero");
-    const start = () => videos[active].play().catch(() => {});
-    new IntersectionObserver(([en]) => (en.isIntersecting ? start() : videos.forEach((v) => v.pause())), { threshold: 0.05 }).observe(hero);
-    document.addEventListener("visibilitychange", () => (document.hidden ? videos.forEach((v) => v.pause()) : start()));
-  }
-
-  /* ---------------------------------------------------------------------
-     Work grid
-     --------------------------------------------------------------------- */
-  const PAGE = 15;
-  const grid = $("[data-grid]");
-  const moreBtn = $("[data-more]");
-  let filter = "all";
-  let visible = PAGE;
-  let filtered = [];
-
-  const ORDER = (() => {
-    // Interleave formats so "All" reads like a curated reel rather than three blocks.
+  const ORDERED_WORKS = (() => {
     const buckets = { video: [], reel: [], poster: [] };
     WORKS.forEach((w) => buckets[w.kind]?.push(w));
     const out = [];
-    const pattern = ["video", "reel", "poster", "reel", "poster", "video", "reel", "poster"];
+    const pattern = ["video", "reel", "poster", "reel", "video", "poster", "reel", "reel"];
     while (out.length < WORKS.length) {
-      for (const k of pattern) if (buckets[k].length) out.push(buckets[k].shift());
+      let added = false;
+      for (const k of pattern) {
+        if (buckets[k].length) {
+          out.push(buckets[k].shift());
+          added = true;
+        }
+      }
+      if (!added) break;
     }
     return out;
   })();
 
-  function cardHtml(w, i) {
-    const landscape = w.orientation === "landscape";
-    const ar = w.kind === "reel" ? "9 / 16" : w.ar || (landscape ? "16 / 9" : "4 / 5");
-    const cursor = w.kind === "poster" ? "view" : "play";
-    const tag = KIND_LABEL[w.kind];
-    return `
-      <article class="card card--${w.kind}${landscape ? " card--landscape" : ""}" data-index="${i}" data-kind="${w.kind}">
-        <div class="card__media" style="--ar:${ar}">
-          <img src="${w.thumb}" alt="${escapeHtml(w.title)} — ${escapeHtml(w.client)}" loading="lazy" decoding="async" />
-          ${w.kind === "video" ? `<video muted loop playsinline preload="none" data-src="${w.src}"></video><span class="card__tc">00:00:00:00</span>` : ""}
-          <span class="card__badge"><i></i>${tag}</span>
-          ${w.kind !== "poster" ? `<span class="card__progress"><span></span></span>` : ""}
-        </div>
-        <div class="card__info">
-          <div>
-            <h3 class="card__title">${escapeHtml(w.title)}</h3>
-            <p class="card__client">${escapeHtml(w.client)}</p>
-          </div>
-          <span class="card__type mono">${String(i + 1).padStart(2, "0")}</span>
-        </div>
-        <button class="card__link" type="button" aria-label="Open ${escapeHtml(w.title)}" data-cursor="${cursor}"></button>
-      </article>`;
+  /* ---------------------------------------------------------------------
+     Omnidirectional 2D Infinite Canvas Engine (Contra-style, Cross-Device)
+     --------------------------------------------------------------------- */
+  const viewport = $("#canvas-viewport");
+  const cameraEl = $("[data-camera]");
+  const tilesRoot = $("[data-tiles]");
+  const heroHub = $("[data-hero-hub]");
+  const floatingDock = $("[data-floating-dock]");
+  const backCenterPill = $(".back-center-pill");
+  const coordsEl = $("[data-coords]");
+  const panHint = $("[data-pan-hint]");
+
+  let filterMode = "all"; // 'all' | 'editing' | 'shorts' | 'posters' | 'saved'
+  let clientFilter = "";  // '' or client key
+  let activeItems = [...ORDERED_WORKS];
+
+  // Camera coordinates (world offset from center (0,0))
+  let camX = 0;
+  let camY = 0;
+  let targetX = 0;
+  let targetY = 0;
+  let activePointerId = null;
+  let isDragging = false;
+  let dragMoved = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let lastPtrX = 0;
+  let lastPtrY = 0;
+  let velX = 0;
+  let velY = 0;
+  let hasPannedOnce = false;
+
+  // Periodic 2D world geometry
+  let GUTTER = 12;
+  let COL_W = 312;
+  let COLS = 8;
+  let WORLD_W = 0;
+  let WORLD_H = 0;
+  let baseSlots = [];
+  const mountedTiles = new Map();
+
+  function parseAspect(w) {
+    if (w.kind === "reel") return 9 / 16;
+    if (w.ar) {
+      const parts = w.ar.split("/").map((n) => parseFloat(n.trim()));
+      if (parts.length === 2 && parts[0] > 0 && parts[1] > 0) {
+        return parts[0] / parts[1];
+      }
+    }
+    return w.orientation === "landscape" ? 16 / 9 : 4 / 5;
   }
 
-  // Masonry: each card spans as many 8px rows as its rendered height needs.
-  const ROW = 8;
-  const sizeObserver = new ResizeObserver((entries) => entries.forEach(({ target }) => spanCard(target)));
-  function spanCard(card) {
-    const gap = parseFloat(getComputedStyle(grid).columnGap) || 16;
-    const h = $(".card__media", card).offsetHeight + $(".card__info", card).offsetHeight;
-    card.style.gridRowEnd = `span ${Math.ceil((h + gap * 1.6) / ROW)}`;
+  function itemMatches(w) {
+    if (filterMode === "saved" && !savedIds.has(w.id)) return false;
+    if (filterMode !== "all" && filterMode !== "saved" && !w.tags.includes(filterMode)) return false;
+    if (clientFilter) {
+      const c = CLIENTS.find((cl) => cl.key === clientFilter);
+      if (c && !c.match.test(w.client)) return false;
+    }
+    return true;
   }
 
-  function renderGrid({ append = false, initial = false } = {}) {
-    filtered = filter === "all" ? ORDER : ORDER.filter((w) => w.tags.includes(filter));
-    const shown = filtered.slice(0, visible);
-    const prevCount = grid.children.length;
+  /**
+   * Builds a seamless 2D periodic masonry tile map across Desktop, Tablet & Mobile
+   * with an exact auto-measured central Hero Hub opening at (0,0).
+   */
+  function buildWorldLayout() {
+    const vw = window.innerWidth;
+    const isMobile = vw <= 700;
+    const isTablet = vw > 700 && vw <= 1120;
+    GUTTER = isMobile ? 10 : 12;
 
-    if (!append) {
-      $$(".card", grid).forEach((c) => sizeObserver.unobserve(c));
-      grid.innerHTML = shown.map(cardHtml).join("");
+    if (isMobile) {
+      // Size 2 center columns to ~86% of phone screen so surrounding left/right tiles peek in cleanly!
+      COL_W = Math.max(148, Math.min(205, Math.floor((vw * 0.86 - GUTTER) / 2)));
+      COLS = 6;
+    } else if (isTablet) {
+      COL_W = Math.max(220, Math.min(272, Math.floor((vw * 0.66 - GUTTER) / 2)));
+      COLS = 6;
     } else {
-      grid.insertAdjacentHTML("beforeend", shown.slice(prevCount).map((w, n) => cardHtml(w, prevCount + n)).join(""));
+      COL_W = 312;
+      COLS = 8;
     }
-    const fresh = $$(".card", grid).slice(append ? prevCount : 0);
-    fresh.forEach((c) => { sizeObserver.observe(c); spanCard(c); bindCard(c); });
 
-    moreBtn.parentElement.hidden = visible >= filtered.length;
-    moreBtn.textContent = `Load more work (${filtered.length - Math.min(visible, filtered.length)})`;
+    const heroCols = 2;
+    const heroW = heroCols * COL_W + (heroCols - 1) * GUTTER;
 
-    if (hasGsap && !reduceMotion) {
-      const reveal = (els) => gsap.fromTo(els, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: "power3.out", stagger: 0.06, clearProps: "transform" });
-      if (initial && window.ScrollTrigger) {
-        gsap.set(fresh, { opacity: 0 });
-        ScrollTrigger.batch(fresh, { start: "top 92%", once: true, onEnter: reveal });
-      } else reveal(fresh);
+    // Auto-measure natural Hero Hub height at heroW so content never overflows or clips on any device!
+    heroHub.style.width = `${heroW}px`;
+    heroHub.style.height = "auto";
+    const naturalH = Math.ceil(heroHub.getBoundingClientRect().height);
+    const minHeroH = isMobile ? 370 : 408;
+    const heroH = Math.max(minHeroH, naturalH);
+
+    heroHub.style.height = `${heroH}px`;
+    heroHub.style.left = `${-Math.round(heroW / 2)}px`;
+    heroHub.style.top = `${-Math.round(heroH / 2)}px`;
+
+    WORLD_W = COLS * (COL_W + GUTTER);
+
+    const pool = activeItems.length ? activeItems : ORDERED_WORKS;
+    const minCardsTotal = COLS * 10;
+    const expanded = [];
+    while (expanded.length < Math.max(pool.length, minCardsTotal)) {
+      for (let i = 0; i < pool.length; i++) {
+        expanded.push({ work: pool[i], poolIdx: i });
+        if (expanded.length >= Math.max(pool.length, minCardsTotal)) break;
+      }
     }
-    window.ScrollTrigger?.refresh();
-  }
 
-  function bindCard(card) {
-    const w = filtered[+card.dataset.index];
-    $(".card__link", card).addEventListener("click", () => Lightbox.open(filtered, +card.dataset.index));
-    if (w.kind !== "video") return;
+    const cLeft = COLS / 2 - 1;
+    const cRight = COLS / 2;
 
-    const video = $("video", card);
-    const tc = $(".card__tc", card);
-    const bar = $(".card__progress span", card);
-    const play = () => {
-      if (!video.src) video.src = video.dataset.src;
-      video.play().then(() => card.classList.add("is-playing")).catch(() => {});
-    };
-    const stop = () => { video.pause(); card.classList.remove("is-playing"); };
-    video.addEventListener("timeupdate", () => {
-      tc.textContent = timecode(video.currentTime);
-      if (video.duration) bar.style.transform = `scaleX(${video.currentTime / video.duration})`;
+    const colItems = Array.from({ length: COLS }, () => []);
+    const colHeights = Array.from({ length: COLS }, (_, c) =>
+      c === cLeft || c === cRight ? heroH + GUTTER : 0
+    );
+
+    expanded.forEach((entry) => {
+      let bestCol = 0;
+      for (let c = 1; c < COLS; c++) {
+        if (colHeights[c] < colHeights[bestCol]) bestCol = c;
+      }
+      const ar = Math.max(0.56, Math.min(1.85, parseAspect(entry.work)));
+      const rawH = Math.round(COL_W / ar);
+      colItems[bestCol].push({ ...entry, rawH });
+      colHeights[bestCol] += rawH + GUTTER;
     });
 
-    if (canHover) {
-      card.addEventListener("pointerenter", play);
-      card.addEventListener("pointerleave", stop);
-    } else {
-      touchPlayer.observe(card);
-      card._play = play;
-      card._stop = stop;
+    const avgH = colHeights.reduce((a, b) => a + b, 0) / COLS;
+    WORLD_H = Math.max(Math.round(avgH), heroH + 900);
+
+    baseSlots = [];
+    let slotCounter = 0;
+
+    for (let c = 0; c < COLS; c++) {
+      const items = colItems[c];
+      if (!items.length) continue;
+
+      const x = Math.round((c - COLS / 2) * (COL_W + GUTTER) + GUTTER / 2);
+      const isCenterCol = c === cLeft || c === cRight;
+      const availableH = isCenterCol
+        ? WORLD_H - heroH - GUTTER * (items.length + 1)
+        : WORLD_H - GUTTER * items.length;
+      const sumRaw = items.reduce((acc, it) => acc + it.rawH, 0) || 1;
+      const scale = availableH / sumRaw;
+
+      if (isCenterCol) {
+        let curY = Math.round(heroH / 2 + GUTTER);
+        const endY = Math.round(WORLD_H - heroH / 2 - GUTTER);
+        items.forEach((it, idx) => {
+          const h = idx === items.length - 1
+            ? Math.max(120, endY - curY)
+            : Math.max(120, Math.round(it.rawH * scale));
+          baseSlots.push({
+            slotId: slotCounter++,
+            work: it.work,
+            poolIdx: it.poolIdx,
+            x,
+            y: curY,
+            w: COL_W,
+            h,
+          });
+          curY += h + GUTTER;
+        });
+      } else {
+        const staggerOffset = (c % 2 === 0 ? -0.35 : -0.5) * WORLD_H;
+        let curY = Math.round(staggerOffset);
+        const targetEnd = Math.round(staggerOffset + WORLD_H - GUTTER);
+        items.forEach((it, idx) => {
+          const h = idx === items.length - 1
+            ? Math.max(120, targetEnd - curY)
+            : Math.max(120, Math.round(it.rawH * scale));
+          baseSlots.push({
+            slotId: slotCounter++,
+            work: it.work,
+            poolIdx: it.poolIdx,
+            x,
+            y: curY,
+            w: COL_W,
+            h,
+          });
+          curY += h + GUTTER;
+        });
+      }
     }
+
+    mountedTiles.forEach(({ el, video }) => {
+      if (video) video.pause();
+      el.remove();
+    });
+    mountedTiles.clear();
+    syncVisibleTiles();
   }
 
-  // On touch devices the card most in view previews automatically.
-  const touchPlayer = new IntersectionObserver((entries) => {
-    entries.forEach((en) => (en.intersectionRatio > 0.7 ? en.target._play?.() : en.target._stop?.()));
-  }, { threshold: [0, 0.7, 1] });
+  function createTileElement(slot, wx, wy) {
+    const w = slot.work;
+    const el = document.createElement("article");
+    const saved = savedIds.has(w.id);
+    const dimmed = activeItems.length === 0;
+    el.className = `tile tile--${w.kind}${saved ? " is-saved" : ""}${dimmed ? " is-dimmed" : ""}`;
+    el.dataset.workId = w.id;
+    el.dataset.poolIdx = String(slot.poolIdx);
+    el.style.width = `${slot.w}px`;
+    el.style.height = `${slot.h}px`;
+    el.style.transform = `translate3d(${wx}px, ${wy}px, 0)`;
 
-  function initWork() {
-    const counts = { all: WORKS.length };
-    WORKS.forEach((w) => w.tags.forEach((t) => (counts[t] = (counts[t] || 0) + 1)));
-    $$("[data-filter]").forEach((btn) => {
-      $("sup", btn).textContent = counts[btn.dataset.filter] || 0;
-      btn.addEventListener("click", () => {
-        if (btn.dataset.filter === filter) return;
-        $$("[data-filter]").forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
-        filter = btn.dataset.filter;
-        visible = PAGE;
-        const swap = () => renderGrid();
-        if (hasGsap && !reduceMotion) gsap.to(grid.children, { opacity: 0, y: 16, duration: 0.25, stagger: 0.01, onComplete: swap });
-        else swap();
+    const initial = (w.client || "T").trim().charAt(0).toUpperCase();
+    const kindLabel = KIND_LABEL[w.kind] || "Work";
+
+    el.innerHTML = `
+      <div class="tile__media">
+        <img src="${w.thumb}" alt="${escapeHtml(w.title)} — ${escapeHtml(w.client)}" loading="lazy" decoding="async" draggable="false" />
+        ${w.kind === "video" ? `<video muted loop playsinline preload="none" data-src="${w.src}"></video>` : ""}
+      </div>
+      <span class="tile__kind"><i></i>${kindLabel}</span>
+      <div class="tile__actions" data-no-pan>
+        <button type="button" class="tile__save" aria-label="Save ${escapeHtml(w.title)}" data-tile-save>
+          <svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.7-9.3-9C1.3 8.1 3.4 4.5 7 4.5c2.1 0 3.8 1.1 5 2.8 1.2-1.7 2.9-2.8 5-2.8 3.6 0 5.7 3.6 4.3 7-1.8 4.3-9.3 9-9.3 9z"/></svg>
+        </button>
+        <button type="button" class="tile__brief-btn" data-tile-brief>Send brief</button>
+      </div>
+      <div class="tile__overlay">
+        <h3 class="tile__title">${escapeHtml(w.title)}</h3>
+        <div class="tile__sub">
+          <span class="tile__avatar">${escapeHtml(initial)}</span>
+          <span>${escapeHtml(w.client)}</span>
+        </div>
+      </div>
+      ${w.kind !== "poster" ? `<span class="tile__progress"><span></span></span>` : ""}
+    `;
+
+    const video = w.kind === "video" ? $("video", el) : null;
+    const bar = video ? $(".tile__progress span", el) : null;
+
+    if (video) {
+      video.addEventListener("timeupdate", () => {
+        if (video.duration && bar) {
+          bar.style.transform = `scaleX(${video.currentTime / video.duration})`;
+        }
       });
+      if (canHover) {
+        el.addEventListener("pointerenter", () => {
+          if (isDragging) return;
+          if (!video.src) video.src = video.dataset.src;
+          video.play().then(() => el.classList.add("is-playing")).catch(() => {});
+        });
+        el.addEventListener("pointerleave", () => {
+          video.pause();
+          el.classList.remove("is-playing");
+        });
+      }
+    }
+
+    $("[data-tile-save]", el).addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleSaved(w.id);
     });
-    moreBtn.addEventListener("click", () => { visible += PAGE; renderGrid({ append: true }); });
-    renderGrid({ initial: true });
+
+    $("[data-tile-brief]", el).addEventListener("click", (e) => {
+      e.stopPropagation();
+      openBriefWithRef(w);
+    });
+
+    el.addEventListener("click", () => {
+      if (dragMoved) return;
+      const list = activeItems.length ? activeItems : ORDERED_WORKS;
+      const idx = Math.max(0, list.findIndex((item) => item.id === w.id));
+      ProjectModal.open(list, idx);
+    });
+
+    return { el, video };
+  }
+
+  function syncVisibleTiles() {
+    if (!WORLD_W || !WORLD_H) return;
+    const vw = viewport.clientWidth || window.innerWidth;
+    const vh = viewport.clientHeight || window.innerHeight;
+    const pad = vw <= 700 ? 220 : 340;
+
+    const minWX = -camX - vw / 2 - pad;
+    const maxWX = -camX + vw / 2 + pad;
+    const minWY = -camY - vh / 2 - pad;
+    const maxWY = -camY + vh / 2 + pad;
+
+    const heroKX = Math.round(-camX / WORLD_W);
+    const heroKY = Math.round(-camY / WORLD_H);
+    const heroOffsetX = heroKX * WORLD_W;
+    const heroOffsetY = heroKY * WORLD_H;
+    heroHub.style.transform = `translate3d(${heroOffsetX}px, ${heroOffsetY}px, 0)`;
+
+    const neededKeys = new Set();
+
+    for (let i = 0; i < baseSlots.length; i++) {
+      const slot = baseSlots[i];
+      const kxStart = Math.floor((minWX - (slot.x + slot.w)) / WORLD_W) + 1;
+      const kxEnd = Math.floor((maxWX - slot.x) / WORLD_W);
+      if (kxStart > kxEnd) continue;
+
+      const kyStart = Math.floor((minWY - (slot.y + slot.h)) / WORLD_H) + 1;
+      const kyEnd = Math.floor((maxWY - slot.y) / WORLD_H);
+      if (kyStart > kyEnd) continue;
+
+      for (let kx = kxStart; kx <= kxEnd; kx++) {
+        const wx = slot.x + kx * WORLD_W;
+        for (let ky = kyStart; ky <= kyEnd; ky++) {
+          const wy = slot.y + ky * WORLD_H;
+          const key = `${slot.slotId}:${kx}:${ky}`;
+          neededKeys.add(key);
+
+          if (!mountedTiles.has(key)) {
+            const mounted = createTileElement(slot, wx, wy);
+            tilesRoot.appendChild(mounted.el);
+            mountedTiles.set(key, mounted);
+          }
+        }
+      }
+    }
+
+    mountedTiles.forEach((val, key) => {
+      if (!neededKeys.has(key)) {
+        if (val.video) val.video.pause();
+        val.el.remove();
+        mountedTiles.delete(key);
+      }
+    });
+  }
+
+  function updateHud() {
+    const heroKX = Math.round(-camX / WORLD_W);
+    const heroKY = Math.round(-camY / WORLD_H);
+    const localDX = camX + heroKX * WORLD_W;
+    const localDY = camY + heroKY * WORLD_H;
+    const distFromHub = Math.hypot(localDX, localDY);
+    const totalDistFromOrigin = Math.hypot(camX, camY);
+
+    const offHub = distFromHub > 280;
+    const offOrigin = totalDistFromOrigin > 130;
+
+    if (floatingDock.hidden === offHub) {
+      floatingDock.hidden = !offHub;
+    }
+    if (backCenterPill.hidden === offOrigin) {
+      backCenterPill.hidden = !offOrigin;
+    }
+
+    if (!hasPannedOnce && totalDistFromOrigin > 60) {
+      hasPannedOnce = true;
+      if (panHint) panHint.style.opacity = "0.55";
+    }
+
+    if (coordsEl) {
+      const rx = String(Math.round(-camX)).padStart(4, " ");
+      const ry = String(Math.round(-camY)).padStart(4, " ");
+      coordsEl.textContent = `X ${rx} · Y ${ry}`;
+    }
   }
 
   /* ---------------------------------------------------------------------
-     Lightbox (videos, reels, posters, showreel playlist)
+     Camera Animation Loop (60fps GPU translate3d + touch/mouse inertia)
      --------------------------------------------------------------------- */
-  const Lightbox = (() => {
+  let lastSyncX = Infinity;
+  let lastSyncY = Infinity;
+
+  function tickCamera() {
+    if (!isDragging) {
+      if (Math.abs(velX) > 0.05 || Math.abs(velY) > 0.05) {
+        targetX += velX;
+        targetY += velY;
+        velX *= 0.92;
+        velY *= 0.92;
+      } else {
+        velX = 0;
+        velY = 0;
+      }
+    }
+
+    const lerp = isDragging ? 0.5 : reduceMotion ? 1 : 0.14;
+    camX += (targetX - camX) * lerp;
+    camY += (targetY - camY) * lerp;
+
+    if (Math.abs(targetX - camX) < 0.05) camX = targetX;
+    if (Math.abs(targetY - camY) < 0.05) camY = targetY;
+
+    cameraEl.style.transform = `translate3d(${camX.toFixed(2)}px, ${camY.toFixed(2)}px, 0)`;
+
+    if (Math.hypot(camX - lastSyncX, camY - lastSyncY) > 44) {
+      lastSyncX = camX;
+      lastSyncY = camY;
+      syncVisibleTiles();
+      updateHud();
+    } else if (Math.abs(targetX - camX) > 0.2 || Math.abs(targetY - camY) > 0.2) {
+      updateHud();
+    }
+
+    requestAnimationFrame(tickCamera);
+  }
+
+  function resetToCenter() {
+    velX = 0;
+    velY = 0;
+    targetX = 0;
+    targetY = 0;
+  }
+
+  /* ---------------------------------------------------------------------
+     Cross-Device 2D Panning (Mouse Drag, Touch Drag even starting on Hero background, Wheel, Keys)
+     --------------------------------------------------------------------- */
+  function isModalOrDrawerOpen() {
+    return !$("[data-drawer-overlay]").hidden || !$("[data-lightbox]").hidden || !$("[data-menu]").hidden;
+  }
+
+  function initPanning() {
+    // 1. Unified Pointer drag across desktop mouse, tablet & mobile touch
+    viewport.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      // Allow dragging anywhere except interactive buttons/inputs/links
+      if (e.target.closest("button, a, input, textarea, [data-tile-save], [data-tile-brief]")) return;
+
+      activePointerId = e.pointerId;
+      isDragging = true;
+      dragMoved = false;
+      velX = 0;
+      velY = 0;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      lastPtrX = e.clientX;
+      lastPtrY = e.clientY;
+      viewport.classList.add("is-dragging");
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!isDragging || (activePointerId !== null && e.pointerId !== activePointerId)) return;
+      const dx = e.clientX - lastPtrX;
+      const dy = e.clientY - lastPtrY;
+      lastPtrX = e.clientX;
+      lastPtrY = e.clientY;
+
+      const threshold = e.pointerType === "touch" ? 9 : 6;
+      if (!dragMoved && Math.hypot(e.clientX - dragStartX, e.clientY - dragStartY) > threshold) {
+        dragMoved = true;
+      }
+
+      targetX += dx;
+      targetY += dy;
+      velX = dx * 0.88;
+      velY = dy * 0.88;
+    }, { passive: true });
+
+    const endDrag = (e) => {
+      if (!isDragging) return;
+      if (e && activePointerId !== null && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
+      isDragging = false;
+      activePointerId = null;
+      viewport.classList.remove("is-dragging");
+      setTimeout(() => { dragMoved = false; }, 50);
+    };
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
+
+    viewport.addEventListener("scroll", () => {
+      if (viewport.scrollLeft !== 0) viewport.scrollLeft = 0;
+      if (viewport.scrollTop !== 0) viewport.scrollTop = 0;
+    });
+
+    // 2. Wheel & 2D Trackpad omnidirectional scroll
+    viewport.addEventListener("wheel", (e) => {
+      if (isModalOrDrawerOpen()) return;
+      e.preventDefault();
+      velX = 0;
+      velY = 0;
+      const dx = e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
+      const dy = e.shiftKey && e.deltaX === 0 ? 0 : e.deltaY;
+      targetX -= dx * 1.05;
+      targetY -= dy * 1.05;
+    }, { passive: false });
+
+    // 3. Keyboard arrow keys + Home key
+    window.addEventListener("keydown", (e) => {
+      if (isModalOrDrawerOpen()) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+      const step = e.shiftKey ? 340 : 180;
+      if (e.key === "ArrowLeft") { e.preventDefault(); targetX += step; }
+      else if (e.key === "ArrowRight") { e.preventDefault(); targetX -= step; }
+      else if (e.key === "ArrowUp") { e.preventDefault(); targetY += step; }
+      else if (e.key === "ArrowDown") { e.preventDefault(); targetY -= step; }
+      else if (e.key === "Home") { e.preventDefault(); resetToCenter(); }
+    });
+
+    // 4. Back to center buttons
+    $$("[data-reset-center]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        closeMobileMenu();
+        closeDrawer();
+        resetToCenter();
+      });
+    });
+
+    // 5. Responsive resize & orientation change rebuild
+    let resizeTimer = 0;
+    let lastWidth = window.innerWidth;
+    const onResize = () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (Math.abs(window.innerWidth - lastWidth) > 10 || !WORLD_W) {
+          lastWidth = window.innerWidth;
+          buildWorldLayout();
+        } else {
+          syncVisibleTiles();
+        }
+        updateHud();
+      }, 150);
+    };
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
+  }
+
+  /* ---------------------------------------------------------------------
+     Category & Client Filtering (Synced between Hero Hub & Floating Top Dock)
+     --------------------------------------------------------------------- */
+  function applyFilters({ recenter = false } = {}) {
+    activeItems = ORDERED_WORKS.filter(itemMatches);
+
+    $$("[data-filter]").forEach((btn) => {
+      const active = btn.dataset.filter === filterMode && !clientFilter;
+      const selected = btn.dataset.filter === filterMode;
+      btn.setAttribute("aria-selected", String(selected));
+      btn.classList.toggle("is-active", active || selected);
+    });
+
+    $$("[data-filter-saved]").forEach((btn) => {
+      btn.classList.toggle("is-active", filterMode === "saved");
+    });
+
+    $$("[data-client-chip]").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.clientChip === clientFilter);
+    });
+
+    if (recenter) resetToCenter();
+    buildWorldLayout();
+  }
+
+  function initFilters() {
+    $$("[data-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        filterMode = btn.dataset.filter;
+        if (filterMode === "all") clientFilter = "";
+        applyFilters();
+      });
+    });
+
+    $$("[data-filter-saved]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        filterMode = filterMode === "saved" ? "all" : "saved";
+        applyFilters();
+      });
+    });
+
+    $$("[data-client-chip]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.clientChip;
+        clientFilter = clientFilter === key ? "" : key;
+        applyFilters();
+      });
+    });
+  }
+
+  /* ---------------------------------------------------------------------
+     Clients Roster Drawer Population
+     --------------------------------------------------------------------- */
+  function initClientsRoster() {
+    const container = $("[data-clients-list]");
+    if (!container) return;
+    container.innerHTML = CLIENTS.map((c) => {
+      const thumb = c.works[0]?.thumb || "";
+      const countLabel = `${String(c.works.length).padStart(2, "0")} ${c.works.length === 1 ? "project" : "projects"}`;
+      return `
+        <button type="button" class="client-card" data-select-client="${escapeHtml(c.key)}">
+          ${thumb ? `<div class="client-card__thumb"><img src="${thumb}" alt="" loading="lazy" /></div>` : ""}
+          <div class="client-card__head">
+            <span class="client-card__name">${escapeHtml(c.name)}</span>
+          </div>
+          <div class="client-card__foot mono">
+            <span>${escapeHtml(c.sector)}</span>
+            <b>${countLabel} →</b>
+          </div>
+        </button>
+      `;
+    }).join("");
+
+    $$("[data-select-client]", container).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        clientFilter = btn.dataset.selectClient;
+        filterMode = "all";
+        closeDrawer();
+        applyFilters({ recenter: true });
+      });
+    });
+  }
+
+  /* ---------------------------------------------------------------------
+     Slide-Over Drawers & Mobile Menu
+     --------------------------------------------------------------------- */
+  const drawerOverlay = $("[data-drawer-overlay]");
+  const drawers = $$("[data-drawer]");
+  const mobileMenu = $("[data-menu]");
+  const burgerBtn = $("[data-menu-toggle]");
+
+  function closeMobileMenu() {
+    if (!mobileMenu || mobileMenu.hidden) return;
+    mobileMenu.hidden = true;
+    burgerBtn?.setAttribute("aria-expanded", "false");
+    burgerBtn?.setAttribute("aria-label", "Open menu");
+  }
+
+  function openDrawer(name) {
+    closeMobileMenu();
+    ProjectModal.close();
+    drawerOverlay.hidden = false;
+    drawers.forEach((d) => {
+      d.hidden = d.dataset.drawer !== name;
+    });
+    $$("[data-open-drawer]").forEach((btn) => {
+      if (btn.classList.contains("topbar__link")) {
+        btn.classList.toggle("is-active", btn.dataset.openDrawer === name);
+      }
+    });
+    const activeDrawer = drawers.find((d) => d.dataset.drawer === name);
+    if (activeDrawer && canHover) {
+      const firstInput = $("input:not([type='hidden']), button[data-close-drawer]", activeDrawer);
+      setTimeout(() => firstInput?.focus(), 60);
+    }
+  }
+
+  function closeDrawer() {
+    if (drawerOverlay.hidden) return;
+    drawerOverlay.hidden = true;
+    drawers.forEach((d) => (d.hidden = true));
+    $$(".topbar__link").forEach((b) => b.classList.remove("is-active"));
+  }
+
+  function openBriefWithRef(work) {
+    const refBox = $("[data-brief-ref]");
+    const refTitle = $("[data-brief-ref-title]");
+    const refInput = $("[data-brief-ref-input]");
+    if (work && refBox && refTitle && refInput) {
+      const label = `${work.title} (${work.client})`;
+      refTitle.textContent = label;
+      refInput.value = label;
+      refBox.hidden = false;
+
+      const form = $("[data-intake]");
+      if (form) {
+        const typeMap = { video: "Video Editing", reel: "Shorts / Reels", poster: "Posters & Thumbnails" };
+        const targetVal = typeMap[work.kind];
+        const boxes = $$("input[name='type']", form);
+        if (!boxes.some((b) => b.checked) && targetVal) {
+          const match = boxes.find((b) => b.value === targetVal);
+          if (match) match.checked = true;
+        }
+      }
+    }
+    openDrawer("brief");
+  }
+
+  function initDrawers() {
+    $$("[data-open-drawer]").forEach((btn) => {
+      btn.addEventListener("click", () => openDrawer(btn.dataset.openDrawer));
+    });
+    $$("[data-close-drawer]").forEach((btn) => {
+      btn.addEventListener("click", closeDrawer);
+    });
+    $("[data-brief-ref-clear]")?.addEventListener("click", () => {
+      $("[data-brief-ref]").hidden = true;
+      $("[data-brief-ref-input]").value = "";
+    });
+
+    burgerBtn?.addEventListener("click", () => {
+      if (!mobileMenu.hidden) return closeMobileMenu();
+      closeDrawer();
+      mobileMenu.hidden = false;
+      burgerBtn.setAttribute("aria-expanded", "true");
+      burgerBtn.setAttribute("aria-label", "Close menu");
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (!drawerOverlay.hidden) closeDrawer();
+        if (!mobileMenu.hidden) closeMobileMenu();
+      }
+    });
+  }
+
+  /* ---------------------------------------------------------------------
+     Contra-Style 2-Column Split-Pane Project Detail Modal (with Touch Swipe)
+     --------------------------------------------------------------------- */
+  const ProjectModal = (() => {
     const root = $("[data-lightbox]");
     const stage = $("[data-lb-stage]");
-    const title = $("[data-lb-title]");
-    const meta = $("[data-lb-meta]");
-    const link = $("[data-lb-link]");
-    const count = $("[data-lb-count]");
+    const filmstrip = $("[data-lb-filmstrip]");
+    const titleEl = $("[data-lb-title]");
+    const metaEl = $("[data-lb-meta]");
+    const tagsEl = $("[data-lb-tags]");
+    const linkEl = $("[data-lb-link]");
+    const countEl = $("[data-lb-count]");
+    const saveBtn = $("[data-lb-save]");
+    const briefBtn = $("[data-lb-brief]");
+
     let list = [];
     let idx = 0;
     let player = null;
-    let mode = "item";
-    let lastFocus = null;
 
-    const destroy = () => {
-      player?.destroy();
+    function destroyMedia() {
+      try { player?.destroy(); } catch { /* ignore */ }
       player = null;
       stage.innerHTML = "";
-    };
+    }
 
-    function mountVideo(w, { autoplay = true, onEnded } = {}) {
+    function mountVideo(w, { autoplay = true } = {}) {
       const v = document.createElement("video");
       v.src = w.src;
       v.poster = w.thumb;
       v.playsInline = true;
       v.controls = true;
       if (w.orientation === "portrait") v.classList.add("is-portrait");
-      stage.append(v);
+      stage.appendChild(v);
+
       if (window.Plyr) {
-        player = new Plyr(v, { autoplay, ratio: w.orientation === "portrait" ? "9:16" : "16:9", controls: ["play-large", "play", "progress", "current-time", "mute", "volume", "fullscreen"], keyboard: { focused: true, global: false } });
+        player = new Plyr(v, {
+          autoplay,
+          ratio: w.orientation === "portrait" ? "9:16" : "16:9",
+          controls: ["play-large", "play", "progress", "current-time", "mute", "volume", "fullscreen"],
+          keyboard: { focused: true, global: false },
+        });
         if (w.orientation === "portrait") player.elements.container.classList.add("is-portrait");
-        if (onEnded) player.on("ended", onEnded);
-      } else {
-        if (autoplay) v.play().catch(() => {});
-        if (onEnded) v.addEventListener("ended", onEnded);
+      } else if (autoplay) {
+        v.play().catch(() => {});
       }
     }
 
+    function renderFilmstrip() {
+      if (!filmstrip) return;
+      const total = list.length;
+      const span = Math.min(total, 15);
+      const start = Math.max(0, Math.min(idx - Math.floor(span / 2), total - span));
+      const slice = [];
+      for (let i = 0; i < span; i++) {
+        const realIdx = start + i;
+        slice.push({ item: list[realIdx], realIdx });
+      }
+
+      filmstrip.innerHTML = slice.map(({ item, realIdx }) => `
+        <button type="button" class="film-thumb${realIdx === idx ? " is-active" : ""}" data-film-idx="${realIdx}" aria-label="${escapeHtml(item.title)}">
+          <img src="${item.thumb}" alt="" loading="lazy" />
+        </button>
+      `).join("");
+
+      $$("[data-film-idx]", filmstrip).forEach((btn) => {
+        btn.addEventListener("click", () => {
+          idx = +btn.dataset.filmIdx;
+          render();
+        });
+      });
+    }
+
     function render() {
-      destroy();
+      destroyMedia();
       const w = list[idx];
-      root.classList.toggle("lightbox--reel", w.kind === "reel");
-      title.textContent = w.title;
-      const label = mode === "showreel" ? "Showreel" : FILTER_LABEL[w.tags[0]] || KIND_LABEL[w.kind];
-      meta.textContent = `${label} — ${w.client}`;
-      link.hidden = !w.link;
-      if (w.link) link.href = w.link;
+      if (!w) return;
+
+      const label = FILTER_LABEL[w.tags[0]] || KIND_LABEL[w.kind];
+      metaEl.textContent = `${label} · ${w.client}`;
+      titleEl.textContent = w.title;
+
+      const pillTags = [
+        KIND_LABEL[w.kind] || "Creative",
+        w.client,
+        ...(w.tags.includes("editing") ? ["Post-Production"] : []),
+        ...(w.tags.includes("shorts") ? ["Vertical 9:16"] : []),
+        ...(w.tags.includes("posters") ? ["Visual Design"] : []),
+      ];
+      tagsEl.innerHTML = [...new Set(pillTags)].map((t) => `<span>${escapeHtml(t)}</span>`).join("");
+
+      linkEl.hidden = !w.link;
+      if (w.link) linkEl.href = w.link;
+
+      countEl.textContent = `${String(idx + 1).padStart(2, "0")} / ${String(list.length).padStart(2, "0")}`;
+      saveBtn.classList.toggle("is-saved", savedIds.has(w.id));
 
       if (w.kind === "video") {
-        mountVideo(w, { onEnded: mode === "showreel" ? () => go(1) : null });
+        mountVideo(w);
       } else if (w.kind === "reel") {
-        const f = document.createElement("iframe");
-        f.src = w.embed;
-        f.title = `${w.title} on Instagram`;
-        f.allow = "autoplay; encrypted-media; picture-in-picture";
-        f.loading = "lazy";
-        stage.append(f);
+        const reelWrap = document.createElement("div");
+        reelWrap.className = "reel-embed-wrap";
+        reelWrap.innerHTML = `
+          <div class="reel-embed-fallback">
+            <img src="${w.thumb}" alt="${escapeHtml(w.title)}" />
+            <a href="${w.link}" target="_blank" rel="noopener" class="btn btn--cta">Watch on Instagram ↗</a>
+          </div>
+          <iframe src="${w.embed}" title="${escapeHtml(w.title)} on Instagram" allow="autoplay; encrypted-media; picture-in-picture"></iframe>
+        `;
+        stage.appendChild(reelWrap);
       } else {
         const img = new Image();
         img.src = w.src;
         img.alt = `${w.title} — ${w.client}`;
         img.addEventListener("click", () => img.classList.toggle("is-zoomed"));
-        stage.append(img);
+        stage.appendChild(img);
       }
 
-      if (mode === "showreel") {
-        count.innerHTML = `<span class="lightbox__chapters">${list.map((c, n) => `<button type="button" aria-label="Clip ${n + 1}: ${escapeHtml(c.title)}" class="${n < idx ? "is-done" : ""}" data-chapter="${n}"><span${n === idx ? ' style="transform:scaleX(.5)"' : ""}></span></button>`).join("")}</span>`;
-        $$("[data-chapter]", count).forEach((b) => b.addEventListener("click", () => { idx = +b.dataset.chapter; render(); }));
-      } else {
-        count.textContent = `${String(idx + 1).padStart(2, "0")} / ${String(list.length).padStart(2, "0")}`;
-      }
-      if (hasGsap && !reduceMotion) gsap.fromTo(stage, { opacity: 0, scale: 0.98 }, { opacity: 1, scale: 1, duration: 0.5, ease: "power3.out" });
+      renderFilmstrip();
     }
 
     function go(step) {
+      if (!list.length) return;
       idx = (idx + step + list.length) % list.length;
       render();
     }
 
-    function open(items, index = 0, as = "item") {
+    function open(items, startIndex = 0) {
+      if (!items || !items.length) return;
+      closeDrawer();
+      closeMobileMenu();
       list = items;
-      idx = index;
-      mode = as;
-      lastFocus = document.activeElement;
+      idx = startIndex;
       root.hidden = false;
-      lockScroll(true);
       render();
-      $("[data-lb-close].icon-btn", root).focus();
-      if (hasGsap && !reduceMotion) gsap.fromTo(root, { opacity: 0 }, { opacity: 1, duration: 0.35 });
     }
 
     function close() {
       if (root.hidden) return;
-      const done = () => { destroy(); root.hidden = true; lockScroll(false); lastFocus?.focus(); };
-      if (hasGsap && !reduceMotion) gsap.to(root, { opacity: 0, duration: 0.25, onComplete: done });
-      else done();
+      destroyMedia();
+      root.hidden = true;
     }
 
     $$("[data-lb-close]", root).forEach((el) => el.addEventListener("click", close));
-    $("[data-lb-prev]", root).addEventListener("click", () => go(-1));
-    $("[data-lb-next]", root).addEventListener("click", () => go(1));
-    document.addEventListener("keydown", (e) => {
+    $("[data-lb-prev]", root)?.addEventListener("click", () => go(-1));
+    $("[data-lb-next]", root)?.addEventListener("click", () => go(1));
+
+    saveBtn?.addEventListener("click", () => {
+      const w = list[idx];
+      if (!w) return;
+      toggleSaved(w.id);
+      saveBtn.classList.toggle("is-saved", savedIds.has(w.id));
+    });
+
+    briefBtn?.addEventListener("click", () => {
+      const w = list[idx];
+      close();
+      openBriefWithRef(w);
+    });
+
+    window.addEventListener("keydown", (e) => {
       if (root.hidden) return;
       if (e.key === "Escape") close();
-      if (e.key === "ArrowRight") go(1);
-      if (e.key === "ArrowLeft") go(-1);
-      if (e.key === "Tab") {
-        const focusable = $$("button, a[href], iframe, [tabindex]:not([tabindex='-1'])", root).filter((el) => !el.hidden && el.offsetParent);
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-      }
+      else if (e.key === "ArrowRight") go(1);
+      else if (e.key === "ArrowLeft") go(-1);
     });
 
     return { open, close };
   })();
 
-  function initShowreel() {
-    $$("[data-showreel]").forEach((btn) => btn.addEventListener("click", () => reel.length && Lightbox.open(reel, 0, "showreel")));
-  }
-
   /* ---------------------------------------------------------------------
-     Services accordion + cursor-following preview
-     --------------------------------------------------------------------- */
-  function initServices() {
-    const items = $$(".svc__item");
-    items.forEach((item, i) => {
-      const row = $(".svc__row", item);
-      row.addEventListener("click", () => {
-        const open = !item.classList.contains("is-open");
-        items.forEach((it) => { it.classList.remove("is-open"); $(".svc__row", it).setAttribute("aria-expanded", "false"); });
-        item.classList.toggle("is-open", open);
-        row.setAttribute("aria-expanded", String(open));
-        setTimeout(() => window.ScrollTrigger?.refresh(), 650);
-      });
-      if (i === 0) row.click();
-    });
-
-    if (!canHover) return;
-    const float = $("[data-svc-float]");
-    const img = $("img", float);
-    let x = 0, y = 0, fx = 0, fy = 0, raf = 0;
-    const loop = () => {
-      fx += (x - fx) * 0.14;
-      fy += (y - fy) * 0.14;
-      float.style.translate = `${fx + 24}px ${fy - float.offsetHeight / 2}px`;
-      raf = requestAnimationFrame(loop);
-    };
-    items.forEach((item) => {
-      const row = $(".svc__row", item);
-      row.addEventListener("pointerenter", (e) => {
-        img.src = item.dataset.preview;
-        if (!raf) { fx = e.clientX; fy = e.clientY; loop(); }
-        float.classList.add("is-visible");
-      });
-      row.addEventListener("pointerleave", () => {
-        float.classList.remove("is-visible");
-        setTimeout(() => { if (!float.classList.contains("is-visible")) { cancelAnimationFrame(raf); raf = 0; } }, 400);
-      });
-    });
-    addEventListener("pointermove", (e) => { x = e.clientX; y = e.clientY; }, { passive: true });
-  }
-
-  /* ---------------------------------------------------------------------
-     Clients (derived from portfolio data)
-     --------------------------------------------------------------------- */
-  const CLIENTS = [
-    { name: "EVORA", sector: "EV charging · Web3", match: /evora|raj pratap/i },
-    { name: "Priya", sector: "Creator · Lifestyle", match: /^priya/i },
-    { name: "R3spawn", sector: "Creator · Gaming", match: /r3spawn/i },
-    { name: "Stylfort", sector: "Vacation clothing", match: /stylfort/i },
-    { name: "Treevenii", sector: "Indian fashion", match: /treevenii/i },
-    { name: "Float Finance", sector: "DeFi", match: /float/i },
-  ];
-  CLIENTS.forEach((c) => (c.works = WORKS.filter((w) => c.match.test(w.client))));
-
-  function initClients() {
-    $("[data-clients]").innerHTML = CLIENTS.map((c) => `
-      <div class="client" data-cursor="hover">
-        <div class="client__bg">${c.works[0] ? `<img src="${c.works[0].thumb}" alt="" loading="lazy" />` : ""}</div>
-        <span class="client__name">${c.name}</span>
-        <span class="client__meta mono"><span>${c.sector}</span><b>${String(c.works.length).padStart(2, "0")} ${c.works.length === 1 ? "project" : "projects"}</b></span>
-      </div>`).join("");
-  }
-
-  /* ---------------------------------------------------------------------
-     Marquee (velocity-reactive)
-     --------------------------------------------------------------------- */
-  function initMarquee() {
-    const track = $("[data-marquee]");
-    const list = $(".marquee__list", track);
-    while (track.scrollWidth < innerWidth * 2) track.append(list.cloneNode(true));
-    track.append(...[...track.children].map((l) => l.cloneNode(true)));
-    $$(".marquee__list", track).slice(1).forEach((l) => l.setAttribute("aria-hidden", "true"));
-    if (!hasGsap || reduceMotion) return;
-    const tween = gsap.to(track, { xPercent: -50, duration: 40, ease: "none", repeat: -1 });
-    if (lenis) {
-      lenis.on("scroll", ({ velocity }) => {
-        gsap.to(tween, { timeScale: 1 + Math.min(Math.abs(velocity) / 6, 4) * Math.sign(velocity || 1), duration: 0.3, overwrite: true });
-      });
-    }
-  }
-
-  /* ---------------------------------------------------------------------
-     Founder card tilt
-     --------------------------------------------------------------------- */
-  function initTilt() {
-    if (!canHover || reduceMotion) return;
-    $$("[data-tilt]").forEach((el) => {
-      el.addEventListener("pointermove", (e) => {
-        const r = el.getBoundingClientRect();
-        const px = (e.clientX - r.left) / r.width - 0.5;
-        const py = (e.clientY - r.top) / r.height - 0.5;
-        el.style.transform = `perspective(900px) rotateY(${px * 10}deg) rotateX(${-py * 10}deg)`;
-      });
-      el.addEventListener("pointerleave", () => (el.style.transform = ""));
-    });
-  }
-
-  /* ---------------------------------------------------------------------
-     Stats counters
-     --------------------------------------------------------------------- */
-  function initStats() {
-    const views = CONFIG.stats?.views || { value: 0, suffix: "" };
-    const values = { views: views.value, projects: WORKS.length, brands: CLIENTS.length };
-    $("[data-count-suffix='views']").textContent = views.suffix || "";
-    const els = $$("[data-count]");
-    const target = (el) => +(el.dataset.countValue ?? values[el.dataset.count] ?? 0);
-    if (!hasGsap || !window.ScrollTrigger || reduceMotion) {
-      els.forEach((el) => (el.textContent = target(el)));
-      return;
-    }
-    els.forEach((el) => {
-      const obj = { v: 0 };
-      gsap.to(obj, {
-        v: target(el), duration: 2, ease: "power2.out",
-        onUpdate: () => (el.textContent = Math.round(obj.v)),
-        scrollTrigger: { trigger: "[data-stats]", start: "top 85%", once: true },
-      });
-    });
-  }
-
-  /* ---------------------------------------------------------------------
-     Intake form
+     Send Brief Intake Form
      --------------------------------------------------------------------- */
   function initForm() {
     const form = $("[data-intake]");
     if (!form) return;
     const status = $("[data-form-status]");
     const label = $("[data-submit-label]");
+
     const setStatus = (content, kind = "") => {
       status.className = `intake__status mono ${kind ? `is-${kind}` : ""}`;
       if (typeof content === "string") {
@@ -680,6 +1034,7 @@
     };
 
     form.addEventListener("input", (e) => e.target.closest(".field")?.classList.remove("is-invalid"));
+
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const data = new FormData(form);
@@ -690,7 +1045,7 @@
       invalid.forEach((k) => form.elements[k].closest(".field").classList.add("is-invalid"));
       if (invalid.length) {
         form.elements[invalid[0]].focus();
-        return setStatus("Please fill in your name, a valid email and a short brief.", "error");
+        return setStatus("Please enter your name, a valid email, and a short brief.", "error");
       }
 
       const payload = {
@@ -698,6 +1053,7 @@
         email: data.get("email").trim(),
         projectType: data.getAll("type").join(", ") || "Not specified",
         budget: data.get("budget") || "Not specified",
+        reference: (data.get("reference") || "").trim(),
         message: data.get("message").trim(),
       };
 
@@ -705,50 +1061,64 @@
       btn.disabled = true;
       const originalLabel = label.textContent;
       label.textContent = "Sending…";
-      setStatus("Sending brief to studiotimelinee@gmail.com…");
+      setStatus(`Sending brief to ${CONFIG.email || "studiotimelinee@gmail.com"}…`);
 
       const endpoint = CONFIG.formEndpoint || `https://formsubmit.co/ajax/${CONFIG.email || "studiotimelinee@gmail.com"}`;
       const subject = `New Project Brief — ${payload.name} (${payload.projectType})`;
-      const bodyText = `Name: ${payload.name}\nEmail: ${payload.email}\nProject Type: ${payload.projectType}\nBudget: ${payload.budget}\n\nBrief:\n${payload.message}`;
+      const bodyLines = [
+        `Name: ${payload.name}`,
+        `Email: ${payload.email}`,
+        `Project Type: ${payload.projectType}`,
+        `Budget: ${payload.budget}`,
+        ...(payload.reference ? [`Reference Piece: ${payload.reference}`] : []),
+        "",
+        "Brief:",
+        payload.message,
+      ];
+      const bodyText = bodyLines.join("\n");
 
       try {
+        const reqBody = {
+          name: payload.name,
+          email: payload.email,
+          "Project Type": payload.projectType,
+          Budget: payload.budget,
+          Brief: payload.message,
+          _subject: subject,
+          _replyto: payload.email,
+          _captcha: "false",
+          _template: "table",
+        };
+        if (payload.reference) reqBody["Reference Piece"] = payload.reference;
+
         const res = await fetch(endpoint, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             Accept: "application/json",
           },
-          body: JSON.stringify({
-            name: payload.name,
-            email: payload.email,
-            "Project Type": payload.projectType,
-            Budget: payload.budget,
-            Brief: payload.message,
-            _subject: subject,
-            _replyto: payload.email,
-            _captcha: "false",
-            _template: "table",
-          }),
+          body: JSON.stringify(reqBody),
         });
 
         const resData = await res.json().catch(() => ({}));
-
         if (!res.ok || resData.success === false || resData.success === "false") {
           const msg = resData.message || "";
           if (msg.toLowerCase().includes("activation")) {
             setStatus("Activation required: please click 'Activate Form' in the email sent to studiotimelinee@gmail.com.", "error");
           } else {
-            throw new Error(msg || `Submission failed with status ${res.status}`);
+            throw new Error(msg || `Submission failed (${res.status})`);
           }
         } else {
           form.reset();
-          setStatus("Brief sent to studiotimelinee@gmail.com! We'll reply within 24 hours.", "success");
+          $("[data-brief-ref]").hidden = true;
+          $("[data-brief-ref-input]").value = "";
+          setStatus("Brief received! We'll reply within 24 hours.", "success");
         }
       } catch (err) {
-        console.warn("Form endpoint submission failed, offering direct compose:", err);
+        console.warn("Form submission fallback:", err);
         const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(CONFIG.email || "studiotimelinee@gmail.com")}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyText)}`;
         const fallbackSpan = document.createElement("span");
-        fallbackSpan.innerHTML = `Could not send automatically. <a href="${gmailUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);text-decoration:underline;">Click here to send directly via Gmail</a>`;
+        fallbackSpan.innerHTML = `Could not send automatically. <a href="${gmailUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);text-decoration:underline;">Send directly via Gmail ↗</a>`;
         setStatus(fallbackSpan, "error");
       } finally {
         btn.disabled = false;
@@ -758,94 +1128,48 @@
   }
 
   /* ---------------------------------------------------------------------
-     Scroll-driven reveals
+     Preloader Intro
      --------------------------------------------------------------------- */
-  function initReveals() {
-    if (!hasGsap || !window.ScrollTrigger || reduceMotion) {
-      $$(".reveal-up").forEach((el) => (el.style.opacity = 1));
-      return;
-    }
-
-    if (window.SplitText) {
-      $$("[data-split]").forEach((el) => {
-        const inHero = !!el.closest(".hero");
-        SplitText.create(el, {
-          type: "lines",
-          mask: "lines",
-          linesClass: "split-line",
-          autoSplit: true,
-          onSplit: (self) => gsap.from(self.lines, {
-            yPercent: 110, duration: 1.1, ease: "expo.out", stagger: 0.08,
-            delay: inHero ? 0.15 : 0,
-            scrollTrigger: inHero ? null : { trigger: el, start: "top 85%", once: true },
-            paused: inHero && !introDone,
-            id: inHero ? "hero-title" : undefined,
-          }),
-        });
-      });
-
-      const statement = $("[data-words]");
-      SplitText.create(statement, {
-        type: "words",
-        wordsClass: "word",
-        onSplit: (self) => gsap.fromTo(self.words, { opacity: 0.14 }, {
-          opacity: 1, stagger: 0.05, ease: "none",
-          scrollTrigger: { trigger: statement, start: "top 80%", end: "bottom 45%", scrub: true },
-        }),
-      });
-    }
-
-    gsap.utils.toArray(".principles li, .process li, .svc__item, .client, .intake .field").forEach((el) => {
-      gsap.from(el, { y: 36, opacity: 0, duration: 1, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 90%", once: true } });
-    });
-
-    gsap.to(".hero__video", { yPercent: 12, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
-    gsap.to(".hero__content", { yPercent: -12, opacity: 0.2, ease: "none", scrollTrigger: { trigger: ".hero", start: "40% top", end: "bottom top", scrub: true } });
-    gsap.from(".footer__word", { yPercent: 40, opacity: 0, duration: 1.4, ease: "expo.out", scrollTrigger: { trigger: ".footer", start: "top 85%", once: true } });
-  }
-
-  /* ---------------------------------------------------------------------
-     Loader + hero intro
-     --------------------------------------------------------------------- */
-  let introDone = false;
   function playIntro() {
     const loader = $(".loader");
-    const heroReveals = $$(".hero .reveal-up");
+    if (!loader) return;
+
     const finish = () => {
-      introDone = true;
       loader.remove();
-      if (!hasGsap || reduceMotion) { heroReveals.forEach((el) => (el.style.opacity = 1)); return; }
-      gsap.getById("hero-title")?.play();
-      gsap.to(heroReveals, { y: 0, opacity: 1, duration: 1, ease: "power3.out", stagger: 0.1, delay: 0.35 });
-      gsap.from(".hero__timeline", { opacity: 0, y: 20, duration: 1, delay: 0.6, ease: "power3.out" });
-      // Animate children: .nav itself owns a CSS transform transition for hide-on-scroll.
-      gsap.from(".nav > *", { y: -24, opacity: 0, duration: 0.9, delay: 0.2, stagger: 0.08, ease: "power3.out", clearProps: "all" });
+      if (hasGsap && !reduceMotion) {
+        gsap.fromTo(
+          cameraEl,
+          { scale: 0.94, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 0.85, ease: "power3.out", clearProps: "scale,opacity" }
+        );
+      }
     };
+
     let seen = false;
     try {
-      seen = !!sessionStorage.getItem("tl-intro");
-      sessionStorage.setItem("tl-intro", "1");
-    } catch { /* storage disabled: always play the intro */ }
+      seen = !!sessionStorage.getItem("tl-canvas-intro");
+      sessionStorage.setItem("tl-canvas-intro", "1");
+    } catch { /* ignore */ }
+
     if (!hasGsap || reduceMotion || seen) return finish();
 
-    lockScroll(true);
     const counter = $(".loader__count");
+    const fill = $(".loader__fill");
+    const head = $(".loader__head");
     const p = { v: 0 };
-    gsap.timeline({ onComplete: () => { lockScroll(false); finish(); } })
-      .to(p, { v: 1, duration: 1.6, ease: "power2.inOut", onUpdate: () => {
-        counter.textContent = timecode(p.v * 4);
-        $(".loader__fill").style.transform = `scaleX(${p.v})`;
-        $(".loader__head").style.left = `${p.v * 100}%`;
-      } })
-      .to(".loader__inner", { opacity: 0, y: -20, duration: 0.4, ease: "power2.in" })
-      .to(loader, { yPercent: -100, duration: 0.9, ease: "expo.inOut" }, "-=0.1");
-  }
 
-  /* ---------------------------------------------------------------------
-     Utils
-     --------------------------------------------------------------------- */
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    gsap.timeline({ onComplete: finish })
+      .to(p, {
+        v: 1,
+        duration: 1.1,
+        ease: "power2.inOut",
+        onUpdate: () => {
+          if (counter) counter.textContent = timecode(p.v * 3);
+          if (fill) fill.style.transform = `scaleX(${p.v})`;
+          if (head) head.style.left = `${p.v * 100}%`;
+        },
+      })
+      .to(loader, { opacity: 0, duration: 0.35, ease: "power2.out" });
   }
 
   /* ---------------------------------------------------------------------
@@ -854,18 +1178,16 @@
   bindConfig();
   initTheme();
   startClock();
-  initScroll();
-  initCursor();
-  initNav();
-  initHero();
-  initShowreel();
-  initWork();
-  initServices();
-  initClients();
-  initMarquee();
-  initTilt();
-  initStats();
+  initFilters();
+  initClientsRoster();
+  initDrawers();
   initForm();
-  (document.fonts?.ready || Promise.resolve()).then(initReveals);
+  buildWorldLayout();
+  initPanning();
+  updateHud();
+  requestAnimationFrame(tickCamera);
   playIntro();
+  if (document.fonts?.ready) {
+    document.fonts.ready.then(() => buildWorldLayout());
+  }
 })();

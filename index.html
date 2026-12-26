@@ -2,16 +2,16 @@
 <html lang="en" class="no-js">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
   <title>TimeLine — Video Editing &amp; Creative Studio</title>
-  <meta name="description" content="TimeLine is a video editing, post-production and visual design studio led by Jayanth S. Long-form edits, reels, motion design, colour, sound and posters for brands and creators." />
-  <meta name="theme-color" content="#000000" />
+  <meta name="description" content="TimeLine is a video editing, post-production and visual design studio led by Jayanth S. Pan across our infinite portfolio canvas of edits, reels, motion design and posters." />
+  <meta name="theme-color" content="#050506" />
   <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png" />
 
   <meta property="og:type" content="website" />
   <meta property="og:title" content="TimeLine — Video Editing &amp; Creative Studio" />
-  <meta property="og:description" content="We cut time into stories. Edits, reels, motion and posters for brands that want to be watched." />
+  <meta property="og:description" content="We cut time into stories. Pan in any direction to explore our edits, reels, motion and posters." />
   <meta property="og:image" content="assets/images/brand/og-image.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
 
@@ -32,364 +32,508 @@
   </script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
+  <a class="skip-link" href="#canvas-viewport">Skip to portfolio canvas</a>
 
-  <!-- Preloader: a timeline scrubbing from 00:00 to 100 -->
+  <!-- Preloader: NLE timeline scrubbing -->
   <div class="loader" aria-hidden="true">
     <div class="loader__inner">
-      <img class="loader__mark" src="assets/icons/logo-mark.svg" alt="" width="46" height="58" />
+      <img class="loader__mark" src="assets/icons/logo-mark.svg" alt="" width="44" height="56" />
       <div class="loader__track"><span class="loader__fill"></span><span class="loader__head"></span></div>
-      <div class="loader__meta mono"><span>TIMELINE_V1.PRPROJ</span><span class="loader__count">00:00:00:00</span></div>
+      <div class="loader__meta mono"><span>TIMELINE_CANVAS.PRPROJ</span><span class="loader__count">00:00:00:00</span></div>
     </div>
   </div>
 
-  <div class="cursor" aria-hidden="true"><span class="cursor__label"></span></div>
   <div class="grain" aria-hidden="true"></div>
 
-  <header class="nav" data-nav>
-    <a class="nav__brand" href="#top" aria-label="TimeLine home">
-      <img src="assets/icons/logo-mark.svg" alt="" width="22" height="28" />
-      <span>TimeLine</span>
-    </a>
-    <nav class="nav__links" aria-label="Primary">
-      <a href="#work" data-cursor="hover">Work</a>
-      <a href="#about" data-cursor="hover">Studio</a>
-      <a href="#services" data-cursor="hover">Services</a>
-      <a href="#contact" data-cursor="hover">Contact</a>
-    </nav>
-    <div class="nav__right">
-      <span class="nav__clock mono" data-clock>BLR 00:00:00</span>
-      <button class="theme-toggle" type="button" aria-label="Switch to light mode" aria-pressed="false" data-theme-toggle data-cursor="hover">
+  <!-- ============ FIXED TOP HEADER (Contra-style bar) ============ -->
+  <header class="topbar" data-nav>
+    <div class="topbar__left">
+      <button class="topbar__brand" type="button" data-reset-center aria-label="TimeLine — return to center">
+        <img src="assets/icons/logo-mark.svg" alt="" width="20" height="25" />
+        <span>TimeLine</span>
+      </button>
+      <nav class="topbar__nav" aria-label="Studio navigation">
+        <button type="button" class="topbar__link" data-open-drawer="studio">Studio</button>
+        <button type="button" class="topbar__link" data-open-drawer="services">Services</button>
+        <button type="button" class="topbar__link" data-open-drawer="clients">Clients</button>
+      </nav>
+    </div>
+
+    <div class="topbar__right">
+      <span class="topbar__clock mono" data-clock>BLR 00:00:00 IST</span>
+      <button class="theme-toggle" type="button" aria-label="Switch to light mode" aria-pressed="false" data-theme-toggle>
         <svg class="theme-toggle__sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         <svg class="theme-toggle__moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z"/></svg>
       </button>
-      <a class="btn btn--small" href="#contact" data-cursor="hover">Start a project</a>
-      <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu" data-menu-toggle>
+      <button class="btn btn--cta" type="button" data-open-drawer="brief">
+        <span>Send brief</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="topbar__burger" type="button" aria-expanded="false" aria-controls="mobile-sheet" aria-label="Open menu" data-menu-toggle>
         <span></span><span></span>
       </button>
     </div>
   </header>
 
-  <div class="menu" id="mobile-menu" hidden data-menu>
-    <nav aria-label="Mobile">
-      <a href="#work">Work</a>
-      <a href="#about">Studio</a>
-      <a href="#services">Services</a>
-      <a href="#contact">Contact</a>
+  <!-- Mobile quick menu -->
+  <div class="mobile-sheet" id="mobile-sheet" hidden data-menu>
+    <nav aria-label="Mobile navigation">
+      <button type="button" data-open-drawer="studio">Studio</button>
+      <button type="button" data-open-drawer="services">Services</button>
+      <button type="button" data-open-drawer="clients">Clients</button>
+      <button type="button" class="is-accent" data-open-drawer="brief">Send a Project Brief →</button>
     </nav>
-    <div class="menu__foot mono"><a data-config-href="mailto" data-config-text="email"></a></div>
+    <div class="mobile-sheet__foot mono">
+      <a data-config-href="mailto" data-config-text="email"></a>
+    </div>
   </div>
 
-  <main id="main">
-    <!-- ============ HERO ============ -->
-    <section class="hero" id="top">
-      <div class="hero__media" aria-hidden="true">
-        <video class="hero__video is-active" muted playsinline preload="auto"></video>
-        <video class="hero__video" muted playsinline preload="none"></video>
-        <div class="hero__shade"></div>
+  <!-- ============ FLOATING COMPACT FILTER DOCK (Appears when panned away from center) ============ -->
+  <aside class="floating-dock" data-floating-dock aria-label="Quick category filter" hidden>
+    <div class="floating-dock__glow" aria-hidden="true"></div>
+    <div class="floating-dock__inner">
+      <div class="floating-dock__filters" role="tablist" aria-label="Filter projects">
+        <button type="button" role="tab" aria-selected="true" data-filter="all">All work</button>
+        <button type="button" role="tab" aria-selected="false" data-filter="editing">Video Editing</button>
+        <button type="button" role="tab" aria-selected="false" data-filter="shorts">Shorts / Reels</button>
+        <button type="button" role="tab" aria-selected="false" data-filter="posters">Posters &amp; Graphics</button>
       </div>
+    </div>
+  </aside>
 
-      <div class="hero__content">
-        <p class="eyebrow mono reveal-up"><span class="rec"></span> Video editing &amp; post-production studio</p>
-        <h1 class="hero__title" data-split>
-          <span class="line">We cut time</span>
-          <span class="line">into <em>stories</em></span>
-          <span class="line">people <span class="hero__mark"><img src="assets/icons/logo-mark.svg" alt="" /></span> watch.</span>
-        </h1>
-        <div class="hero__row">
-          <p class="hero__lede reveal-up">TimeLine edits long-form, short-form and motion content for brands and creators — then designs the posters and thumbnails that get it clicked.</p>
-          <div class="hero__ctas reveal-up">
-            <button class="btn btn--play" type="button" data-showreel data-cursor="play">
-              <span class="btn__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
-              Watch showreel
+  <!-- ============ OMNIDIRECTIONAL 2D PORTFOLIO CANVAS ============ -->
+  <main id="canvas-viewport" class="canvas-viewport" aria-label="Omnidirectional portfolio canvas — drag or scroll in any direction">
+    <div class="canvas-camera" data-camera>
+      <!-- Central Hero Card at (0,0) surrounded on all 4 sides by infinite 2D masonry tiles -->
+      <section class="hero-hub" data-hero-hub data-no-pan-interactive>
+        <div class="hero-hub__glow" aria-hidden="true">
+          <div class="hero-hub__orb hero-hub__orb--cyan"></div>
+          <div class="hero-hub__orb hero-hub__orb--blue"></div>
+          <div class="hero-hub__orb hero-hub__orb--amber"></div>
+          <div class="hero-hub__mesh"></div>
+        </div>
+
+        <div class="hero-hub__top">
+          <div class="hero-hub__badge mono">
+            <span class="rec"></span>
+            <span>VIDEO EDITING &amp; CREATIVE STUDIO</span>
+          </div>
+
+          <button class="saved-stack" type="button" data-filter-saved aria-label="View saved projects" title="Saved shortlist" data-no-pan>
+            <span class="saved-stack__card saved-stack__card--back"></span>
+            <span class="saved-stack__card saved-stack__card--front">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.7-9.3-9C1.3 8.1 3.4 4.5 7 4.5c2.1 0 3.8 1.1 5 2.8 1.2-1.7 2.9-2.8 5-2.8 3.6 0 5.7 3.6 4.3 7-1.8 4.3-9.3 9-9.3 9z"/></svg>
+              <b class="mono" data-saved-count>0</b>
+            </span>
+          </button>
+        </div>
+
+        <div class="hero-hub__headline">
+          <h1>We cut time into <em>stories</em> people watch.</h1>
+          <p>Scroll or drag in any direction to explore edits, reels, motion &amp; campaign posters.</p>
+        </div>
+
+        <div class="hero-hub__controls" data-no-pan>
+          <div class="hero-chips" role="tablist" aria-label="Filter categories">
+            <button type="button" role="tab" aria-selected="true" class="chip is-active" data-filter="all">All work</button>
+            <button type="button" role="tab" aria-selected="false" class="chip" data-filter="editing">Video Editing</button>
+            <button type="button" role="tab" aria-selected="false" class="chip" data-filter="shorts">Shorts / Reels</button>
+            <button type="button" role="tab" aria-selected="false" class="chip" data-filter="posters">Posters &amp; Graphics</button>
+          </div>
+
+          <div class="hero-clients" aria-label="Filter by client">
+            <span class="mono hero-clients__label">Clients:</span>
+            <button type="button" class="client-pill" data-client-chip="EVORA">EVORA</button>
+            <button type="button" class="client-pill" data-client-chip="Float">Float Finance</button>
+            <button type="button" class="client-pill" data-client-chip="Gujraj">Gujraj</button>
+            <button type="button" class="client-pill" data-client-chip="Priya">Priya</button>
+            <button type="button" class="client-pill" data-client-chip="R3spawn">R3spawn</button>
+            <button type="button" class="client-pill" data-client-chip="Stylfort">Stylfort</button>
+            <button type="button" class="client-pill" data-client-chip="Treevenii">Treevenii</button>
+          </div>
+
+          <div class="hero-hub__footer">
+            <button type="button" class="hero-action hero-action--brief" data-open-drawer="brief">
+              <span>Send a project brief</span>
+              <svg viewBox="0 0 24 24"><path d="M5 12h13m-5-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
-            <a class="btn btn--ghost" href="#work" data-cursor="hover">See the work</a>
           </div>
         </div>
-      </div>
+      </section>
 
-      <!-- Faux NLE timeline tied to the hero clip playback -->
-      <div class="hero__timeline" aria-hidden="true">
-        <div class="tl__head mono">
-          <span data-hero-title>SEQ 01 — SHOWREEL</span>
-          <span class="tl__tc" data-hero-tc>00:00:00:00</span>
+      <!-- Virtualized 2D tile container -->
+      <div class="canvas-tiles" data-tiles role="feed" aria-label="Portfolio items"></div>
+    </div>
+  </main>
+
+  <!-- ============ FLOATING BOTTOM CONTROLS (Contra-style Back to center + HUD) ============ -->
+  <div class="canvas-hud">
+    <div class="canvas-hud__hint mono" data-pan-hint>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20m-10-10-3 3m3-3 3 3m-3 17-3-3m3 3 3-3M2 12l3-3m-3 3 3 3m17-3-3-3m3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Drag or scroll in all directions</span>
+    </div>
+
+    <button class="back-center-pill" type="button" data-reset-center hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Back to center</span>
+    </button>
+
+    <div class="canvas-hud__coords mono" data-coords>X 0000 · Y 0000</div>
+  </div>
+
+  <!-- ============ SLIDE-OVER DRAWERS (Studio, Services, Clients, Send Brief) ============ -->
+  <div class="drawer-overlay" data-drawer-overlay hidden>
+    <div class="drawer-backdrop" data-close-drawer></div>
+
+    <!-- 1. STUDIO DRAWER -->
+    <aside class="drawer" id="drawer-studio" role="dialog" aria-modal="true" aria-labelledby="drawer-studio-title" hidden data-drawer="studio">
+      <header class="drawer__head">
+        <div>
+          <p class="mono drawer__eyebrow">(01) The Studio</p>
+          <h2 id="drawer-studio-title">TimeLine Creative Studio</h2>
         </div>
-        <div class="tl__ruler"></div>
-        <div class="tl__tracks">
-          <div class="tl__track tl__track--v" data-hero-clips></div>
-          <div class="tl__track tl__track--a"><span style="--w:100%"></span></div>
-        </div>
-        <span class="tl__playhead" data-hero-playhead></span>
-      </div>
-    </section>
+        <button type="button" class="icon-btn" aria-label="Close Studio drawer" data-close-drawer>
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </header>
 
-    <!-- ============ CLIENT MARQUEE ============ -->
-    <section class="marquee" aria-label="Brands and creators we have worked with">
-      <div class="marquee__label mono">Trusted by brands &amp; creators</div>
-      <div class="marquee__track" data-marquee>
-        <ul class="marquee__list">
-          <li>EVORA</li><li>Float Finance</li><li>Treevenii</li><li>Stylfort</li><li>Priya · Creator</li><li>R3spawn Gaming</li>
-        </ul>
-      </div>
-    </section>
+      <div class="drawer__body">
+        <p class="studio-lead">
+          TimeLine is a creative studio for the scroll era. We take raw footage, rough ideas and half-finished brand kits and turn them into <strong>edits with rhythm</strong>, <strong>reels with a hook</strong> and <strong>visuals that hold the frame</strong>.
+        </p>
 
-    <!-- ============ WORK ============ -->
-    <section class="work section" id="work">
-      <div class="section__head">
-        <p class="eyebrow mono">(01) Selected work</p>
-        <h2 class="display" data-split>Cuts, reels &amp; frames<br />that move people.</h2>
-      </div>
+        <dl class="studio-stats">
+          <div class="studio-stat">
+            <dt class="mono">Views generated</dt>
+            <dd><span data-stat-views>10M+</span></dd>
+          </div>
+          <div class="studio-stat">
+            <dt class="mono">Projects shipped</dt>
+            <dd><span data-stat-projects>66</span>+</dd>
+          </div>
+          <div class="studio-stat">
+            <dt class="mono">Brands &amp; creators</dt>
+            <dd><span data-stat-brands>7</span>+</dd>
+          </div>
+          <div class="studio-stat">
+            <dt class="mono">Formats mastered</dt>
+            <dd>4</dd>
+          </div>
+        </dl>
 
-      <div class="filters" role="tablist" aria-label="Filter projects" data-filters>
-        <button role="tab" aria-selected="true" data-filter="all" data-cursor="hover">All <sup></sup></button>
-        <button role="tab" aria-selected="false" data-filter="editing" data-cursor="hover">Video Editing <sup></sup></button>
-        <button role="tab" aria-selected="false" data-filter="shorts" data-cursor="hover">Shorts/Reels <sup></sup></button>
-        <button role="tab" aria-selected="false" data-filter="posters" data-cursor="hover">Posters &amp; Graphics <sup></sup></button>      </div>
-
-      <div class="grid" data-grid aria-live="polite"></div>
-      <noscript><p class="mono">Enable JavaScript to browse the portfolio.</p></noscript>
-
-      <div class="work__more">
-        <button class="btn btn--ghost" type="button" data-more data-cursor="hover">Load more work</button>
-      </div>
-    </section>
-
-    <!-- ============ ABOUT ============ -->
-    <section class="about section" id="about">
-      <div class="section__head">
-        <p class="eyebrow mono">(02) The studio</p>
-      </div>
-      <p class="about__statement" data-words>
-        TimeLine is a creative studio for the scroll era. We take raw footage, rough ideas and half-finished
-        brand kits and turn them into <strong>edits with rhythm</strong>, <strong>reels with a hook</strong> and
-        <strong>visuals that hold the frame</strong> — so every second you publish earns its place on the timeline.
-      </p>
-
-      <div class="about__grid">
-        <article class="founder">
-          <div class="founder__card" data-tilt>
-            <img src="assets/icons/logo-mark.svg" alt="" class="founder__mark" />
-            <div class="founder__tc mono">REC ● 00:00:24:00</div>
-            <div class="founder__name">
+        <article class="founder-box">
+          <div class="founder-box__card">
+            <div class="founder-box__tc mono">REC ● 00:00:24:00</div>
+            <img src="assets/icons/logo-mark.svg" alt="" class="founder-box__mark" />
+            <div class="founder-box__meta">
               <span class="mono">Founder &amp; Lead Editor</span>
               <strong>Jayanth S</strong>
             </div>
           </div>
-          <div class="founder__copy">
+          <div class="founder-box__copy">
             <p>I am a creative strategist and multi-disciplinary designer dedicated to building cohesive brand experiences. With a toolkit that spans high-impact video editing and graphic design, I help brands bridge the gap between an idea and a finished product.</p>
-            <p>TimeLine started as my editing desk and grew into a studio partner for startups, Web3 teams, fashion labels and creators — from EV-charging launch films to festive campaign posters and daily creator reels.</p>
+            <p>TimeLine started as my editing desk in Bengaluru and grew into a creative partner for startups, Web3 teams, restaurants, fashion labels and creators worldwide.</p>
           </div>
         </article>
 
-        <ol class="principles">
-          <li><span class="mono">01</span><div><h3>Rhythm first</h3><p>Every cut lands on a beat — musical, emotional or informational. Pacing is the product.</p></div></li>
-          <li><span class="mono">02</span><div><h3>Hook in three seconds</h3><p>We plan openings for the feed, not the timeline. If it doesn't stop the thumb, it doesn't ship.</p></div></li>
-          <li><span class="mono">03</span><div><h3>One visual language</h3><p>Video, thumbnails and posters come from the same desk, so your brand looks like itself everywhere.</p></div></li>
+        <ol class="studio-principles">
+          <li>
+            <span class="mono">01</span>
+            <div>
+              <h3>Rhythm first</h3>
+              <p>Every cut lands on a beat — musical, emotional or informational. Pacing is the product.</p>
+            </div>
+          </li>
+          <li>
+            <span class="mono">02</span>
+            <div>
+              <h3>Hook in three seconds</h3>
+              <p>We plan openings for the feed, not the timeline. If it doesn't stop the thumb, it doesn't ship.</p>
+            </div>
+          </li>
+          <li>
+            <span class="mono">03</span>
+            <div>
+              <h3>One visual language</h3>
+              <p>Video, thumbnails and posters come from the same desk, so your brand looks unmistakably itself everywhere.</p>
+            </div>
+          </li>
         </ol>
+
+        <div class="drawer__cta-box">
+          <div>
+            <h3>Have footage or an upcoming launch?</h3>
+            <p>Send us a quick brief and get ideas, timeline &amp; pricing within 24 hours.</p>
+          </div>
+          <button type="button" class="btn btn--cta" data-open-drawer="brief">Send brief →</button>
+        </div>
       </div>
+    </aside>
 
-      <dl class="stats" data-stats>
-        <div class="stat"><dt class="mono">Views generated</dt><dd><span data-count="views">0</span><span data-count-suffix="views"></span></dd></div>
-        <div class="stat"><dt class="mono">Projects delivered</dt><dd><span data-count="projects">0</span>+</dd></div>
-        <div class="stat"><dt class="mono">Brands &amp; creators</dt><dd><span data-count="brands">0</span>+</dd></div>
-        <div class="stat"><dt class="mono">Formats mastered</dt><dd><span data-count="formats" data-count-value="4">0</span></dd></div>
-      </dl>
-    </section>
-
-    <!-- ============ SERVICES ============ -->
-    <section class="services section" id="services">
-      <div class="section__head">
-        <p class="eyebrow mono">(03) Services</p>
-        <h2 class="display" data-split>Everything between<br />raw footage &amp; publish.</h2>
-      </div>
-
-      <ul class="svc" data-services>
-        <li class="svc__item" data-preview="assets/images/thumbs/x-2097001967734366288.jpg">
-          <button class="svc__row" type="button" aria-expanded="false" data-cursor="hover">
-            <span class="svc__no mono">01</span>
-            <span class="svc__name">Video Editing</span>
-            <span class="svc__tags mono">YouTube · Commercials · Documentaries</span>
-            <span class="svc__plus" aria-hidden="true"></span>
-          </button>
-          <div class="svc__body">
-            <div class="svc__inner">
-              <p>Story-led long-form editing for YouTube, brand films, product launches and documentaries. We build structure from hours of footage, then polish pacing, graphics and captions until it plays effortlessly.</p>
-              <ul class="mono"><li>Long-form YouTube</li><li>Commercials &amp; launch films</li><li>Documentary &amp; interviews</li><li>Event recaps</li></ul>
-            </div>
-          </div>
-        </li>
-        <li class="svc__item" data-preview="assets/images/thumbs/ig-DXO3shUDH28.jpg">
-          <button class="svc__row" type="button" aria-expanded="false" data-cursor="hover">
-            <span class="svc__no mono">02</span>
-            <span class="svc__name">Short-form Content</span>
-            <span class="svc__tags mono">Reels · TikTok · Shorts</span>
-            <span class="svc__plus" aria-hidden="true"></span>
-          </button>
-          <div class="svc__body">
-            <div class="svc__inner">
-              <p>Vertical-first edits engineered for retention: three-second hooks, kinetic captions, trend-aware sound and loops that beg a rewatch. Built as one-offs or monthly content systems.</p>
-              <ul class="mono"><li>Instagram Reels</li><li>TikTok</li><li>YouTube Shorts</li><li>Creator retainers</li></ul>
-            </div>
-          </div>
-        </li>
-        <li class="svc__item" data-preview="assets/images/thumbs/x-2048665954318536792.jpg">
-          <button class="svc__row" type="button" aria-expanded="false" data-cursor="hover">
-            <span class="svc__no mono">03</span>
-            <span class="svc__name">Colour &amp; Sound</span>
-            <span class="svc__tags mono">Grading · Sound design · Mix</span>
-            <span class="svc__plus" aria-hidden="true"></span>
-          </button>
-          <div class="svc__body">
-            <div class="svc__inner">
-              <p>Finishing that makes footage feel expensive. Shot matching and cinematic grades, plus sound design, clean-up and music edits so every frame and every whoosh feels intentional.</p>
-              <ul class="mono"><li>Colour correction &amp; grading</li><li>Sound design &amp; SFX</li><li>Dialogue clean-up</li><li>Music editing &amp; mix</li></ul>
-            </div>
-          </div>
-        </li>
-        <li class="svc__item" data-preview="assets/images/posters/thumbs/linked-post-6.jpg">
-          <button class="svc__row" type="button" aria-expanded="false" data-cursor="hover">
-            <span class="svc__no mono">04</span>
-            <span class="svc__name">Thumbnails, Posters &amp; Branding</span>
-            <span class="svc__tags mono">Thumbnails · Posters · Identity</span>
-            <span class="svc__plus" aria-hidden="true"></span>
-          </button>
-          <div class="svc__body">
-            <div class="svc__inner">
-              <p>Click-worthy thumbnails, campaign posters, social creatives and brand systems — designed alongside the edit so your visuals and motion speak the same language.</p>
-              <ul class="mono"><li>YouTube thumbnails</li><li>Campaign &amp; sale posters</li><li>Social media kits</li><li>Logo &amp; visual identity</li></ul>
-            </div>
-          </div>
-        </li>
-      </ul>
-      <div class="svc__float" aria-hidden="true" data-svc-float><img alt="" /></div>
-
-      <ol class="process">
-        <li><span class="mono">IN 00:00</span><h4>Brief</h4><p>Goals, references, footage handoff.</p></li>
-        <li><span class="mono">V1 48H</span><h4>Rough cut</h4><p>Structure, story and pacing locked.</p></li>
-        <li><span class="mono">V2</span><h4>Polish</h4><p>Motion, colour, sound and captions.</p></li>
-        <li><span class="mono">OUT</span><h4>Deliver</h4><p>Masters for every platform, on time.</p></li>
-      </ol>
-    </section>
-
-    <!-- ============ SOCIAL PROOF ============ -->
-    <section class="proof section" aria-labelledby="proof-title">
-      <div class="section__head">
-        <p class="eyebrow mono">(04) Clients</p>
-        <h2 class="display" id="proof-title" data-split>Brands &amp; creators<br />on our timeline.</h2>
-      </div>
-      <div class="clients" data-clients></div>
-    </section>
-
-    <!-- ============ CONTACT ============ -->
-    <section class="contact section" id="contact">
-      <div class="contact__intro">
-        <p class="eyebrow mono">(05) Start a project</p>
-        <h2 class="contact__title" data-split>Got footage?<br /><em>Let's cut it.</em></h2>
-        <p class="contact__lede">Tell us what you're making. We reply within one working day with ideas, a timeline and a quote.</p>
-        <div class="contact__direct">
-          <a class="contact__email" data-config-href="mailto" data-config-text="email" data-cursor="hover"></a>
-          <a class="btn btn--ghost" href="https://calendly.com/studiotimelinee" target="_blank" rel="noopener noreferrer" data-calendly data-cursor="hover">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7zm-2 8h14v10H5V10z"/></svg>
-            Book a 20-min call
-          </a>
-        </div>
-        <ul class="socials mono" aria-label="Social media">
-          <li><a data-social="instagram" target="_blank" rel="noopener" data-cursor="hover">Instagram ↗</a></li>
-          <li><a data-social="x" target="_blank" rel="noopener" data-cursor="hover">X / Twitter ↗</a></li>
-          <li><a data-social="linkedin" target="_blank" rel="noopener" data-cursor="hover">LinkedIn ↗</a></li>
-          <li><a data-social="youtube" target="_blank" rel="noopener" data-cursor="hover">YouTube ↗</a></li>
-        </ul>
-      </div>
-
-      <form class="intake" data-intake novalidate>
-        <div class="field">
-          <label for="f-name">Your name</label>
-          <input id="f-name" name="name" type="text" autocomplete="name" required placeholder="Jane Doe" />
-        </div>
-        <div class="field">
-          <label for="f-email">Email</label>
-          <input id="f-email" name="email" type="email" autocomplete="email" required placeholder="jane@brand.com" />
-        </div>
-
-        <fieldset class="field">
-          <legend>Project type</legend>
-          <div class="chips">
-            <label><input type="checkbox" name="type" value="Video Editing" /><span>Video Editing</span></label>
-            <label><input type="checkbox" name="type" value="Shorts / Reels" /><span>Shorts / Reels</span></label>
-            <label><input type="checkbox" name="type" value="Colour & Sound" /><span>Colour &amp; Sound</span></label>
-            <label><input type="checkbox" name="type" value="Posters & Thumbnails" /><span>Posters &amp; Thumbnails</span></label>
-          </div>
-        </fieldset>
-
-        <fieldset class="field">
-          <legend>Budget range</legend>
-          <div class="chips chips--radio">
-            <label><input type="radio" name="budget" value="Under ₹25k" /><span>&lt; ₹25k</span></label>
-            <label><input type="radio" name="budget" value="₹25k – ₹75k" /><span>₹25k – 75k</span></label>
-            <label><input type="radio" name="budget" value="₹75k – ₹2L" /><span>₹75k – 2L</span></label>
-            <label><input type="radio" name="budget" value="₹2L+" /><span>₹2L+</span></label>
-            <label><input type="radio" name="budget" value="Monthly retainer" /><span>Monthly retainer</span></label>
-          </div>
-        </fieldset>
-
-        <div class="field">
-          <label for="f-msg">Tell us about it</label>
-          <textarea id="f-msg" name="message" rows="4" required placeholder="What are we making, where will it live, and when do you need it?"></textarea>
-        </div>
-
-        <div class="intake__foot">
-          <button class="btn btn--primary" type="submit" data-cursor="hover">
-            <span data-submit-label>Send brief</span>
-            <span class="btn__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h12m-5-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
-          </button>
-          <p class="intake__status mono" role="status" data-form-status></p>
-        </div>
-      </form>
-    </section>
-  </main>
-
-  <footer class="footer">
-    <div class="footer__top">
-      <a class="footer__cta" href="#contact" data-cursor="hover">Let's make something worth watching →</a>
-      <button class="footer__top-btn mono" type="button" data-to-top data-cursor="hover">Back to top ↑</button>
-    </div>
-    <div class="footer__word" aria-hidden="true">TimeLine</div>
-    <div class="footer__bar mono">
-      <span>© <span data-year></span> TimeLine Studio</span>
-      <span>Bengaluru, India — working worldwide</span>
-      <span data-clock>BLR 00:00:00</span>
-    </div>
-  </footer>
-
-  <!-- ============ LIGHTBOX ============ -->
-  <div class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lb-title" hidden data-lightbox>
-    <div class="lightbox__backdrop" data-lb-close></div>
-    <div class="lightbox__frame">
-      <header class="lightbox__head">
+    <!-- 2. SERVICES DRAWER -->
+    <aside class="drawer" id="drawer-services" role="dialog" aria-modal="true" aria-labelledby="drawer-services-title" hidden data-drawer="services">
+      <header class="drawer__head">
         <div>
-          <p class="mono" data-lb-meta></p>
-          <h3 id="lb-title" data-lb-title></h3>
+          <p class="mono drawer__eyebrow">(02) Capabilities</p>
+          <h2 id="drawer-services-title">Everything between raw footage &amp; publish.</h2>
         </div>
-        <div class="lightbox__actions">
-          <a class="mono" data-lb-link target="_blank" rel="noopener">Open original ↗</a>
-          <button type="button" class="icon-btn" aria-label="Close" data-lb-close data-cursor="hover">
-            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2"/></svg>
-          </button>
-        </div>
+        <button type="button" class="icon-btn" aria-label="Close Services drawer" data-close-drawer>
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
       </header>
-      <div class="lightbox__stage" data-lb-stage></div>
-      <footer class="lightbox__foot">
-        <button type="button" class="icon-btn" aria-label="Previous" data-lb-prev data-cursor="hover"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
-        <span class="mono" data-lb-count></span>
-        <button type="button" class="icon-btn" aria-label="Next" data-lb-next data-cursor="hover"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
-      </footer>
+
+      <div class="drawer__body">
+        <div class="service-cards">
+          <article class="service-card">
+            <div class="service-card__top">
+              <span class="mono service-card__num">01</span>
+              <span class="mono service-card__tag">YouTube · Launch Films · Docs</span>
+            </div>
+            <h3>Video Editing &amp; Motion</h3>
+            <p>Story-led long-form and launch film editing for startups, Web3 protocols, product launches and documentaries — complete with motion graphics, typography and pacing.</p>
+            <div class="service-card__pills">
+              <span>Launch films</span><span>YouTube long-form</span><span>Motion graphics</span><span>Product demos</span>
+            </div>
+          </article>
+
+          <article class="service-card">
+            <div class="service-card__top">
+              <span class="mono service-card__num">02</span>
+              <span class="mono service-card__tag">Reels · TikTok · Shorts</span>
+            </div>
+            <h3>Short-form Content Systems</h3>
+            <p>Vertical-first edits engineered for retention: three-second hooks, kinetic captions, trend-aware sound design and seamless loops built as one-offs or monthly retainers.</p>
+            <div class="service-card__pills">
+              <span>Instagram Reels</span><span>YouTube Shorts</span><span>TikTok</span><span>Creator retainers</span>
+            </div>
+          </article>
+
+          <article class="service-card">
+            <div class="service-card__top">
+              <span class="mono service-card__num">03</span>
+              <span class="mono service-card__tag">Grading · SFX · Mix</span>
+            </div>
+            <h3>Colour &amp; Sound Finishing</h3>
+            <p>Finishing that makes footage feel expensive. Shot matching, cinematic colour grades, dialogue clean-up, risers, whooshes and custom music cuts.</p>
+            <div class="service-card__pills">
+              <span>Colour grading</span><span>Sound design &amp; SFX</span><span>Dialogue clean-up</span><span>Audio mix</span>
+            </div>
+          </article>
+
+          <article class="service-card">
+            <div class="service-card__top">
+              <span class="mono service-card__num">04</span>
+              <span class="mono service-card__tag">Posters · Social · Identity</span>
+            </div>
+            <h3>Thumbnails, Posters &amp; Brand Creatives</h3>
+            <p>Click-worthy thumbnails, campaign &amp; hospitality posters, festive creatives and visual identity systems designed alongside your video edits.</p>
+            <div class="service-card__pills">
+              <span>Campaign posters</span><span>Social carousels</span><span>YouTube thumbnails</span><span>Brand kits</span>
+            </div>
+          </article>
+        </div>
+
+        <div class="workflow-strip">
+          <h3 class="mono">How we ship</h3>
+          <ol class="workflow-steps">
+            <li><span class="mono">IN 00:00</span><strong>Brief</strong><p>Goals, references &amp; raw footage handoff.</p></li>
+            <li><span class="mono">V1 48H</span><strong>Rough cut</strong><p>Story structure, hook &amp; rhythm locked.</p></li>
+            <li><span class="mono">V2</span><strong>Polish</strong><p>Motion graphics, colour, SFX &amp; captions.</p></li>
+            <li><span class="mono">OUT</span><strong>Deliver</strong><p>Platform-ready masters, shipped on time.</p></li>
+          </ol>
+        </div>
+
+        <div class="drawer__cta-box">
+          <div>
+            <h3>Need a one-off edit or monthly retainer?</h3>
+            <p>Share your deliverables and budget — we'll tailor a scope for you.</p>
+          </div>
+          <button type="button" class="btn btn--cta" data-open-drawer="brief">Send brief →</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 3. CLIENTS DRAWER -->
+    <aside class="drawer" id="drawer-clients" role="dialog" aria-modal="true" aria-labelledby="drawer-clients-title" hidden data-drawer="clients">
+      <header class="drawer__head">
+        <div>
+          <p class="mono drawer__eyebrow">(03) Roster</p>
+          <h2 id="drawer-clients-title">Brands &amp; creators on our timeline.</h2>
+        </div>
+        <button type="button" class="icon-btn" aria-label="Close Clients drawer" data-close-drawer>
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+
+      <div class="drawer__body">
+        <p class="drawer__sub">Tap any client below to filter the 2D portfolio canvas to their projects.</p>
+        <div class="clients-roster" data-clients-list></div>
+
+        <div class="drawer__cta-box">
+          <div>
+            <h3>Want your brand on our timeline?</h3>
+            <p>Send a brief and let's cut your next campaign.</p>
+          </div>
+          <button type="button" class="btn btn--cta" data-open-drawer="brief">Send brief →</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 4. SEND BRIEF DRAWER -->
+    <aside class="drawer drawer--brief" id="drawer-brief" role="dialog" aria-modal="true" aria-labelledby="drawer-brief-title" hidden data-drawer="brief">
+      <header class="drawer__head">
+        <div>
+          <p class="mono drawer__eyebrow">Commission-free · Direct to studio</p>
+          <h2 id="drawer-brief-title">Send a project brief</h2>
+        </div>
+        <button type="button" class="icon-btn" aria-label="Close Send Brief drawer" data-close-drawer>
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+
+      <div class="drawer__body">
+        <p class="drawer__sub">Tell us what you're making, where it will live, and your timeline. We reply within one working day with ideas, schedule and a quote.</p>
+
+        <div class="brief-ref" data-brief-ref hidden>
+          <span class="mono">Reference piece:</span>
+          <strong data-brief-ref-title></strong>
+          <button type="button" data-brief-ref-clear aria-label="Remove reference">×</button>
+        </div>
+
+        <form class="intake" data-intake novalidate>
+          <input type="hidden" name="reference" value="" data-brief-ref-input />
+
+          <div class="intake__row">
+            <div class="field">
+              <label for="f-name">Your name</label>
+              <input id="f-name" name="name" type="text" autocomplete="name" required placeholder="Jane Doe" />
+            </div>
+            <div class="field">
+              <label for="f-email">Email</label>
+              <input id="f-email" name="email" type="email" autocomplete="email" required placeholder="jane@brand.com" />
+            </div>
+          </div>
+
+          <fieldset class="field">
+            <legend>Project type</legend>
+            <div class="chips">
+              <label><input type="checkbox" name="type" value="Video Editing" /><span>Video Editing</span></label>
+              <label><input type="checkbox" name="type" value="Shorts / Reels" /><span>Shorts / Reels</span></label>
+              <label><input type="checkbox" name="type" value="Colour & Sound" /><span>Colour &amp; Sound</span></label>
+              <label><input type="checkbox" name="type" value="Posters & Thumbnails" /><span>Posters &amp; Thumbnails</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="field">
+            <legend>Budget range</legend>
+            <div class="chips chips--radio">
+              <label><input type="radio" name="budget" value="Under ₹25k" /><span>&lt; ₹25k</span></label>
+              <label><input type="radio" name="budget" value="₹25k – ₹75k" /><span>₹25k – 75k</span></label>
+              <label><input type="radio" name="budget" value="₹75k – ₹2L" /><span>₹75k – 2L</span></label>
+              <label><input type="radio" name="budget" value="₹2L+" /><span>₹2L+</span></label>
+              <label><input type="radio" name="budget" value="Monthly retainer" /><span>Monthly retainer</span></label>
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <label for="f-msg">Project brief</label>
+            <textarea id="f-msg" name="message" rows="4" required placeholder="What are we making, links to raw footage or references, target platforms, and deadline?"></textarea>
+          </div>
+
+          <div class="intake__foot">
+            <button class="btn btn--cta btn--wide" type="submit">
+              <span data-submit-label>Send brief</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <p class="intake__status mono" role="status" data-form-status></p>
+          </div>
+        </form>
+
+        <footer class="brief-direct">
+          <div>
+            <span class="mono">Or email directly</span>
+            <a class="brief-direct__email" data-config-href="mailto" data-config-text="email"></a>
+          </div>
+          <ul class="socials mono" aria-label="Social media">
+            <li><a data-social="instagram" target="_blank" rel="noopener">Instagram ↗</a></li>
+            <li><a data-social="x" target="_blank" rel="noopener">X / Twitter ↗</a></li>
+            <li><a data-social="linkedin" target="_blank" rel="noopener">LinkedIn ↗</a></li>
+            <li><a data-social="youtube" target="_blank" rel="noopener">YouTube ↗</a></li>
+          </ul>
+        </footer>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ============ CONTRA-STYLE SPLIT-PANE PROJECT MODAL ============ -->
+  <div class="project-modal" role="dialog" aria-modal="true" aria-labelledby="pm-title" hidden data-lightbox>
+    <div class="project-modal__backdrop" data-lb-close></div>
+
+    <div class="project-modal__shell">
+      <!-- Left Media Stage + Filmstrip -->
+      <div class="project-modal__media-col">
+        <div class="project-modal__stage" data-lb-stage></div>
+        <div class="project-modal__filmstrip" data-lb-filmstrip></div>
+      </div>
+
+      <!-- Right Floating Info Panel -->
+      <aside class="project-modal__info-card">
+        <div class="project-modal__topbar">
+          <div class="project-modal__nav-btns">
+            <button type="button" class="icon-btn" aria-label="Previous project" data-lb-prev>
+              <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button type="button" class="icon-btn" aria-label="Next project" data-lb-next>
+              <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <span class="mono project-modal__counter" data-lb-count>01 / 66</span>
+          </div>
+
+          <div class="project-modal__top-actions">
+            <button type="button" class="icon-btn" aria-label="Save to shortlist" data-lb-save>
+              <svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.7-9.3-9C1.3 8.1 3.4 4.5 7 4.5c2.1 0 3.8 1.1 5 2.8 1.2-1.7 2.9-2.8 5-2.8 3.6 0 5.7 3.6 4.3 7-1.8 4.3-9.3 9-9.3 9z" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>
+            </button>
+            <button type="button" class="icon-btn" aria-label="Close modal" data-lb-close>
+              <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="project-modal__details">
+          <p class="mono project-modal__meta" data-lb-meta></p>
+          <h3 id="pm-title" class="project-modal__title" data-lb-title></h3>
+          <div class="project-modal__tags" data-lb-tags></div>
+          <a class="project-modal__ext mono" data-lb-link target="_blank" rel="noopener">View original post ↗</a>
+        </div>
+
+        <div class="project-modal__creator">
+          <div class="project-modal__creator-row">
+            <div class="project-modal__avatar">
+              <img src="assets/icons/logo-mark.svg" alt="" />
+            </div>
+            <div>
+              <strong>Jayanth S · TimeLine</strong>
+              <span>Video Editing, Motion &amp; Brand Design</span>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn--cta btn--wide" data-lb-brief>
+            <span>Send brief like this</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+
+          <div class="project-modal__stats">
+            <div><strong data-modal-stat-views>10M+</strong><span class="mono">Views</span></div>
+            <div><strong data-modal-stat-projects>66+</strong><span class="mono">Projects</span></div>
+            <div><strong data-modal-stat-clients>7+</strong><span class="mono">Clients</span></div>
+            <div><strong>24h</strong><span class="mono">Reply</span></div>
+          </div>
+        </div>
+      </aside>
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.polyfilled.min.js" defer></script>
   <script src="scripts/config.js" defer></script>
   <script src="scripts/data.js" defer></script>

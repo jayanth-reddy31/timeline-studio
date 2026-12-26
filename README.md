@@ -1,30 +1,19 @@
 # TimeLine — Video Editing & Creative Studio
 
-A high-performance, cinematic portfolio and intake website for **TimeLine**, a video editing, post-production, and visual design studio led by Jayanth S.
+A Contra-inspired omnidirectional 2D portfolio canvas and intake website for **TimeLine**, a video editing, post-production, and visual design studio led by Jayanth S.
 
 ## ✨ Features
 
-- **Interactive Showreel & Video Highlights**: Fluid video playback with custom controls and HTTP 206 range request support.
-- **Dynamic Project Filtering**: Filter by Video Editing, Shorts / Reels, Colour & Sound, and Posters & Thumbnails.
-- **Client Project Intake**: Interactive intake form sending client briefs directly to `studiotimelinee@gmail.com`.
-- **Integrated Scheduling**: 1-click booking via Calendly for 20-minute client discovery calls.
-- **Cinematic Animations**: Smooth transitions powered by GSAP and Lenis smooth scrolling.
-- **Dark / Light Mode**: Auto-persisted theme switcher with custom cursor styling.
+- **Omnidirectional 2D Portfolio Canvas**: Pan, drag, or scroll in any direction across an infinite 2D masonry canvas of edits, reels, motion graphics, and posters.
+- **Central Hero Dock & Floating Search Morph**: Centered `(0,0)` Studio Hub with live search, category & client chips, and shortlist saving — morphing into a floating top dock + `"Back to center"` pill as you explore.
+- **Contra-Style Split-Pane Project Modal**: Left media stage with Plyr playback & filmstrip navigation; right floating details card with 1-click `"Send brief like this"` reference attachment.
+- **Slide-Over Studio Drawers**: Instant access to Studio, Services, Clients (including EVORA, Float Finance, Gujraj, Priya, R3spawn, Stylfort, and Treevenii), and the direct **Send Brief** form.
+- **Dark / Light Theme**: Defaults to TimeLine's signature dark theme (`#050506` + electric blue) with an instant toggle to Contra's clean white canvas.
 
 ## 🚀 Running Locally
 
-To run the site locally:
-
 ```bash
-# Start the local server
 node server.js
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
-
-## 🛠️ Tech Stack
-
-- **HTML5 & Modern CSS** (Responsive design, custom properties, animations)
-- **Vanilla JavaScript** (Modular, dependency-free core)
-- **Libraries**: [GSAP](https://greensock.com/gsap/) (ScrollTrigger, SplitText), [Lenis](https://lenis.darkroom.engineering/), [Plyr](https://plyr.io/)
-- **Backend / Delivery**: Node.js static server with range-requests; FormSubmit integration for briefs
