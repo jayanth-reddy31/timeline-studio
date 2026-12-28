@@ -10,3 +10,6 @@ npm-debug.log*
 # Environment / Local settings
 .env
 .env.local
+
+# Raw 4K staging videos (transcoded web copies live in assets/videos/)
+new videos/

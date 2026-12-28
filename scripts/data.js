@@ -15,6 +15,20 @@ window.TL_WORKS = [
     "link": "https://x.com/Evoracharge/status/2097001967734366288"
   },
   {
+    "id": "invitation-1",
+    "kind": "video",
+    "tags": [
+      "editing",
+      "shorts"
+    ],
+    "title": "Lotus Arch Wedding Invite",
+    "client": "TimeLine · Wedding Invitation",
+    "orientation": "portrait",
+    "ar": "720 / 1280",
+    "thumb": "assets/images/thumbs/invitation-1.jpg",
+    "src": "assets/videos/invitation-1.mp4"
+  },
+  {
     "id": "x-2028870988386214191",
     "kind": "video",
     "tags": [
@@ -27,6 +41,20 @@ window.TL_WORKS = [
     "thumb": "assets/images/thumbs/x-2028870988386214191.jpg",
     "src": "assets/videos/x-2028870988386214191.mp4",
     "link": "https://x.com/Evoracharge/status/2028870988386214191"
+  },
+  {
+    "id": "invitation-2",
+    "kind": "video",
+    "tags": [
+      "editing",
+      "shorts"
+    ],
+    "title": "Save The Date Illustrated Invite",
+    "client": "TimeLine · Wedding Invitation",
+    "orientation": "portrait",
+    "ar": "720 / 1280",
+    "thumb": "assets/images/thumbs/invitation-2.jpg",
+    "src": "assets/videos/invitation-2.mp4"
   },
   {
     "id": "x-2048665954318536792",
@@ -43,6 +71,20 @@ window.TL_WORKS = [
     "link": "https://x.com/Evoracharge/status/2048665954318536792"
   },
   {
+    "id": "invitation-3",
+    "kind": "video",
+    "tags": [
+      "editing",
+      "shorts"
+    ],
+    "title": "Temple Heritage Wedding Invite",
+    "client": "TimeLine · Wedding Invitation",
+    "orientation": "portrait",
+    "ar": "720 / 1280",
+    "thumb": "assets/images/thumbs/invitation-3.jpg",
+    "src": "assets/videos/invitation-3.mp4"
+  },
+  {
     "id": "x-2039737847545209042",
     "kind": "video",
     "tags": [
@@ -55,6 +97,20 @@ window.TL_WORKS = [
     "thumb": "assets/images/thumbs/x-2039737847545209042.jpg",
     "src": "assets/videos/x-2039737847545209042.mp4",
     "link": "https://x.com/Evoracharge/status/2039737847545209042"
+  },
+  {
+    "id": "invitation-4",
+    "kind": "video",
+    "tags": [
+      "editing",
+      "shorts"
+    ],
+    "title": "Royal Palace Peacock Invite",
+    "client": "TimeLine · Wedding Invitation",
+    "orientation": "portrait",
+    "ar": "720 / 1280",
+    "thumb": "assets/images/thumbs/invitation-4.jpg",
+    "src": "assets/videos/invitation-4.mp4"
   },
   {
     "id": "x-2041073620399669543",
